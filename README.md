@@ -4,11 +4,11 @@
 
 [Reference rules and worked example](current/REFERENCE.md) · [Checks and gaps](current/CONFORMANCE.md) · [Consensus checklist](DETERMINISM.md)
 
-[Verifier architecture](docs/architecture.md) · [Glossary](GLOSSARY.md) · [Execution rules and implementation choices](docs/adr/0001-verifier-execution.md)
+[Refactor behavior and performance](docs/refactor.md) · [Verifier architecture](docs/architecture.md) · [Glossary](GLOSSARY.md) · [Execution rules and implementation choices](docs/adr/0001-verifier-execution.md)
 
 ## Where V3 lives
 
-[Version 3](current/) runs the V2 bytes. [Fusion](current/lab/src/verifier/adapters/fusion.rs) executes groups of original script instructions together. [Automatic recognition](current/lab/src/verifier/adapters/recognition.rs) compares a complete program descriptor before trying a native routine. [The V3 benchmark](current/Benchmark-v3.md) describes the archived implementation. The new checks make no speed claim.
+[Version 3](current/) runs the V2 bytes. [Fusion](current/lab/src/verifier/adapters/fusion.rs) executes groups of original script instructions together. [Automatic recognition](current/lab/src/verifier/adapters/recognition.rs) compares a complete program descriptor before trying a native routine. [The V3 benchmark](current/Benchmark-v3.md) describes the archived implementation. The [before and after measurements](docs/refactor.md#performance) use the same scripts, payloads and budgets on both builds.
 
 ## Run the checks
 

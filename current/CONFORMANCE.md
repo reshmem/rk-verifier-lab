@@ -2,7 +2,7 @@
 
 **Consensus deployment stays blocked.** The reference interpreter defines the lab answer. The comparisons below can disqualify an optimized implementation. A pass only covers the stated cases.
 
-This run record is separate from the 101-round archive. The source and inputs were checked on 22 December 2026. No speed or memory comparison is claimed.
+This page records the initial checks through commit `1503001` on 22 December 2026. See the [refactor report](../docs/refactor.md) for the later behavior, time and heap comparisons. Both records are separate from the original 101-round archive.
 
 ## Reproduce
 
@@ -35,7 +35,7 @@ The 60 corpus fingerprints each include the valid execution and all specified ch
 
 The separate recognition test hashes the generated descriptors, scripts and reference observations. Its pinned SHA-256 is `562cd1310364ad578cf47c6352ad2496bc0cb8dde33f335f860b147688118040`. For each valid case the test requires a V3 match. The counter records a dispatch attempt. A native error can still cause fallback. The test compares the resulting execution against the scalar rules.
 
-## Executed checks
+## Initial checks through 1503001
 
 | Environment | Result |
 |---|---|
@@ -60,7 +60,7 @@ KASPA_NO_WORD=1 cargo test --locked --release -p kaspa-txscript --lib --test hyb
 3. **Activation.** The unmodified host test expected a reserved opcode. The original integration had already tried to pop its operand. [The assembly script](lab/engine.py) now requires explicit activation and retains the host tests for all five reserved bytes. The benchmark feature enables experimental mode selection, region tracing and setting the initial guard counter for boundary checks.
 4. **Prices.** The measurement patch read a process environment variable that could change field prices. The generated engine now derives the schedule from the pinned descriptor rules. Disabling word dispatch leaves those prices intact.
 
-## Review scope of the initial run
+## Review scope and current source locations
 
 ```text
 current/lab/
