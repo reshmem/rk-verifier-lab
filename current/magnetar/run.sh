@@ -9,19 +9,33 @@ if [ ! -f om/.patched ]; then
  cp -r magnetar/bench om/
  cd om
  echo 'pub mod adapter;' >>crates/om-sumcheck/src/lib.rs
- sed -i 's/^pub fn interpolate_eval(ys: \&\[K\], r: K) -> K {$/pub fn interpolate_eval(ys: \&[K], r: K) -> K {crate::adapter::evaluate(ys,r)}\npub(crate) fn original(ys: \&[K], r: K) -> K {/' crates/om-sumcheck/src/sumcheck.rs
  printf '\nom-sumcheck = {path="../om-sumcheck"}\n[features]\ncount=[]\n[[bin]]\nname="bench"\npath="src/bench.rs"\n' >>crates/om/Cargo.toml
- sed -i '/^name = "om"$/,+3{ /^dependencies = \[$/a\ "om-sumcheck",
- }' Cargo.lock
+ python3 - <<'PYTHON'
+from pathlib import Path
+
+def replace_once(path, old, new):
+    p = Path(path)
+    src = p.read_text()
+    if src.count(old) != 1:
+        raise SystemExit(f"Unexpected pinned source in {p}")
+    p.write_text(src.replace(old, new))
+
+definition = "pub fn interpolate_eval(ys: &[K], r: K) -> K {"
+replace_once("crates/om-sumcheck/src/sumcheck.rs", definition,
+             definition + "crate::adapter::evaluate(ys,r)}\n"
+             "pub(crate) fn original(ys: &[K], r: K) -> K {")
+package = 'name = "om"\nversion = "0.1.0"\ndependencies = [\n'
+replace_once("Cargo.lock", package, package + ' "om-sumcheck",\n')
+PYTHON
  touch .patched
 else cd om; fi
 cp ../magnetar/adapter.rs crates/om-sumcheck/src/
 cp ../lab/src/memory.rs ../magnetar/bench.rs crates/om/src/
-pin=()
-if [ -n "${CPU:-}" ];then pin=(taskset -c "$CPU");fi
+set --
+if [ -n "${CPU:-}" ]; then set -- taskset -c "$CPU"; fi
 cargo build --locked --release -p om --bin bench
-REPS=${N:-101} "${pin[@]}" target/release/bench >"$out/om-time.csv"
+REPS=${N:-101} "$@" target/release/bench >"$out/om-time.csv"
 cargo build --locked --release -p om --bin bench --features count
-REPS=3 "${pin[@]}" target/release/bench >"$out/om-mem.csv"
+REPS=3 "$@" target/release/bench >"$out/om-mem.csv"
 cp bench/*.dag "$out/"
 cp bench/*.trace "$out/"

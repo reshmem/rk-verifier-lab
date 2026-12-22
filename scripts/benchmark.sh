@@ -7,7 +7,7 @@ case "${1:-smoke}" in
   full) export N=101 ;;
   *) echo 'Usage: bash scripts/benchmark.sh [smoke|full]' >&2; exit 2 ;;
 esac
-for tool in bash python3 rustup cargo git tar sha256sum sed cmp; do
+for tool in bash python3 rustup cargo git tar sha256sum cmp; do
   command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }
 done
 export RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-1.95.0}"
