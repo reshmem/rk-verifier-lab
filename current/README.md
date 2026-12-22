@@ -2,6 +2,8 @@
 
 Read Benchmark-v3.md for the measurements and Telegram.txt for the short version. The full results and raw observations are under reference. This Rust prototype uses a modified Kaspa transaction interpreter, a separate binary DAG adapter for Open Magnetar, and Plonky3 WHIR. These are research programs. Never run this interpreter as a consensus node.
 
+The [opcode comparison](../docs/hybrid.md#which-opcodes-are-we-comparing) separates the released Kaspa interpreter, the pinned Ross fork and this lab. Neither version of the three Stwo scripts calls `OpZkPrecompile`. Both rely on other experimental instructions in the fork.
+
 Start with the [illustrated hybrid guide](../docs/hybrid.md) for the arithmetic graphs, native routines, execution costs and script sizes. For development start at [the reference semantics](REFERENCE.md) and [conformance results](CONFORMANCE.md). The [root instructions](../README.md) build a clean, disposable workspace. The code map below describes the archived experiments. The independent interpreter now lives in `lab/src/verifier/adapters/reference.rs`, with tests in `lab/src/conformance.rs`.
 
 ## Reproduce on x86-64 Linux

@@ -800,12 +800,26 @@ fn hybrid_arithmetic_examples_contract() {
         assert_eq!(low.data, args);
         assert!(low.regions.is_empty());
 
-        // Isolate recognition from host fusion. Hits count attempts, not successes.
+        // Repeat each mode with fresh engines. Dispatch is predictable within
+        // a mode. The comparisons above check the observable result across modes.
         let (t, entry) = tx(&script, &[]);
-        for limit in [40, 41] {
-            let (_, _, _, work, _) = measure(&t, &entry, limit == 41, "auto", limit);
-            assert_eq!(work.hits, if limit == 41 { hits } else { 0 });
-            assert_eq!(work.groups, 0);
+        for (mode, attempts) in [
+            ("reference", 0),
+            ("v2", 0),
+            ("v2_fused", 0),
+            ("auto", hits),
+            ("v3", hits),
+        ] {
+            // A match at installation cannot bypass a failed debit at the call.
+            for (limit, expected) in [(41, attempts), (40, 0)] {
+                for _ in 0..2 {
+                    let (_, _, _, work, _) = measure(&t, &entry, limit == 41, mode, limit);
+                    assert_eq!(work.hits, expected, "{mode} at {limit} ticks, {gates:?}");
+                    if !work.fuse {
+                        assert_eq!(work.groups, 0);
+                    }
+                }
+            }
         }
     }
 }
@@ -839,6 +853,75 @@ fn hybrid_buffer_examples_contract() {
     let ok = boundaries(&script, &[], HYBRID);
     assert_eq!(ok.data, [12u32.to_le_bytes()]);
     assert_eq!((ok.ticks, ok.reads, ok.calls), (46, 0, 1));
+}
+
+// Count top-level instructions, skipping pushed data such as the dictionary.
+// These are the dependencies of the archived scripts, not a proposed opcode list.
+#[test]
+fn stwo_opcode_contract() {
+    use kaspa_consensus_core::tx::PopulatedTransaction;
+    let fixtures = env::var("FIXTURES").unwrap();
+    let counts = |script: &[u8]| {
+        let mut counts = [0usize; 256];
+        for op in parse_script::<PopulatedTransaction, SigHashReusedValuesUnsync>(script) {
+            counts[usize::from(op.unwrap().serialize()[0])] += 1;
+        }
+        counts
+    };
+    for (queries, dots, products, gathers, regions) in [
+        (15, 577, 729, 179, 157),
+        (21, 769, 1011, 227, 211),
+        (70, 3037, 3594, 196, 653),
+    ] {
+        let original = fs::read(format!("{fixtures}/stwo-{queries}-0.bin")).unwrap();
+        let hybrid = fs::read(format!("{fixtures}/../../reference/stwo-{queries}-v2.bin")).unwrap();
+        let ross = counts(&original);
+        let lab = counts(&hybrid);
+        // The fork's extra instructions start at OpBlake2s (0xdb), which
+        // upstream v2.3.0 leaves unknown along with the rest of this range.
+        for (script, expected) in [(&ross, 10), (&lab, 9)] {
+            let extra = &script[usize::from(OpBlake2s)..=usize::from(OpRegionControl)];
+            assert_eq!(extra.iter().filter(|&&n| n != 0).count(), expected);
+        }
+        for (opcode, before, after) in [
+            (OpZkPrecompile, 0, 0),
+            (OpFieldDot, dots, 0),
+            (OpFieldBitProduct, products, 0),
+            (OpGather, gathers, 0),
+            (OpDefinePlans, 0, 1),
+            (OpRegion, 0, regions),
+        ] {
+            let i = usize::from(opcode);
+            assert_eq!(
+                (ross[i], lab[i]),
+                (before, after),
+                "Stwo {queries}, opcode {opcode:#x}"
+            );
+        }
+        for opcode in [
+            OpBlake2s,
+            OpHashChain,
+            OpFieldDefine,
+            OpFieldAdd,
+            OpFieldSub,
+            OpFieldMul,
+            OpFieldInv,
+        ] {
+            let i = usize::from(opcode);
+            assert!(ross[i] > 0);
+            assert_eq!(ross[i], lab[i], "Stwo {queries}, opcode {opcode:#x}");
+        }
+
+        // The regions still perform the vector work. A hit counts a native
+        // attempt, not evidence that the native implementation was correct.
+        let payload = fs::read(format!("{fixtures}/stwo-{queries}-0.dat")).unwrap();
+        let (transaction, entry) = tx(&hybrid, &payload);
+        let (_, _, _, work, _) = measure(&transaction, &entry, true, "auto", 1 << 36);
+        assert_eq!(work.calls, (dots + products) as u64);
+        assert_eq!(work.reads, gathers as u64);
+        assert_eq!(work.hits, work.calls);
+        assert_eq!(work.groups, 0);
+    }
 }
 
 // Measure the pinned host's size limits separately. Passing both is only a

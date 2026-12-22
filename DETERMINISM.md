@@ -4,6 +4,12 @@ For fixed transaction and witness bytes, previous outputs, chain context, activa
 
 For example, if a reference operation costs 41 units, a budget of 40 must fail on every CPU. A recognized native routine must still cost 41 even if it runs ten times faster. A budget of 41 must pass that operation on all conforming implementations given valid inputs and sufficient other resources. Elapsed time, allocator behavior, local caches, thread order and successful pattern recognition cannot determine validity. A local timeout or exhausted machine is an operational failure and must never be converted into a protocol rejection.
 
+## How the lab chooses an execution path
+
+A node is a running instance of the software. A mode is a setting of the lab harness. With the same verifier version, options, mode and block bytes, the [recognizer](current/lab/src/verifier/adapters/recognition.rs) makes the same decision on ARM64 and x86-64. It compares descriptors without consulting CPU features. In a fixed mode, a difference in recognition deserves investigation even when the result agrees.
+
+In a differential test the harness **deliberately changes the mode** between runs while keeping inputs and budgets fixed. The scalar reference never tries a jet. With recognition enabled, the compiled evaluator tries a matching routine only after checking the call and charging it. The [proof obligation](current/REFERENCE.md#what-a-proof-still-has-to-show) covers every implementation, including future releases that recognize more programs. Dispatch counters are diagnostic. All consensus effects must agree.
+
 ## Current development
 
 The [reference rules](current/REFERENCE.md) define the result and the [run record](current/CONFORMANCE.md) lists what was checked. The default interpreter uses explicit rule activation. No experimental mode is a consensus implementation. A change to the activation rules, price tables, error order or conformance fingerprints needs independent review.

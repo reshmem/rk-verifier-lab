@@ -6,21 +6,56 @@ A proof-system developer wants to use a new formula. With the hybrid, they can p
 
 [Download the interactive example](hybrid.html) and open it locally. Try changing one gate or lowering the budget by one tick. The page illustrates the expected results. The [Rust tests](../current/lab/src/conformance.rs) run the actual verifier under the [reference rules](../current/REFERENCE.md).
 
-[Two graphs](#two-graphs-two-jobs) · [Jets](#why-jets-matter) · [EIP and Cairo](#which-ideas-came-from-where) · [Performance](#how-much-does-generality-cost) · [Size](#does-sending-the-program-make-scripts-bigger)
+[Opcode comparison](#which-opcodes-are-we-comparing) · [Two graphs](#two-graphs-two-jobs) · [Jets](#why-jets-matter) · [EIP and Cairo](#which-ideas-came-from-where) · [Performance](#how-much-does-generality-cost) · [Size](#does-sending-the-program-make-scripts-bigger)
+
+## Which opcodes are we comparing?
+
+**The design question is what a future consensus rule should specify.** A proof verifier, a vector operation and a programmable arithmetic block solve different parts of the problem.
+
+| Design | Example instruction | What consensus defines | What a verifier author can change |
+|---|---|---|---|
+| Released Kaspa v2.3.0 | `OpZkPrecompile` (`0xa6`) | A set of tags and their specific verification procedures | Supply inputs for a supported procedure. A new tag needs consensus support. |
+| Ross's fork | `OpFieldDot` (`0xe1`), `OpFieldBitProduct` (`0xea`), `OpGather` (`0xe8`) | Two named vector calculations and an indexed read | Compose those operations and the rest of Script. A different calculation may take several operations. |
+| Hybrid experiment | `OpDefinePlans` (`0xeb`), `OpRegion` (`0xec`) | Bounded arithmetic gates, iteration, selectors, buffer operations and exports | Describe a different calculation inside the repeated block, even when there is no matching native routine. |
+
+[Kaspa v2.3.0](https://github.com/kaspanet/rusty-kaspa/blob/v2.3.0/crypto/txscript/src/opcodes/mod.rs#L780-L807) still implements the dedicated ZK opcode and marks it deprecated for new scripts. The Groth16 tag (`0x20`) uses the BN254 elliptic curve. The RISC Zero Succinct tag (`0x21`) has a separate [STARK verifier advisory](https://github.com/risc0/risc0/security/advisories/GHSA-g6qg-9j8p-7j87). The [release removed the ZK SDK](https://github.com/kaspanet/rusty-kaspa/releases/tag/v2.3.0). The hybrid requires neither tag, regardless of any future change in activation.
+
+**Why avoid relying on that opcode?** A new proof system may change the arithmetic, field or proof format. The hybrid format can express supported calculations without naming a vendor, a proof system, a curve or a verification tag. It specifies a modulus and operations. Any new proof rules still require their own soundness review. Deterministic execution alone cannot establish that a verifier rejects invalid proofs.
+
+### What the Stwo scripts actually use
+
+The following counts come from parsing the [original](../current/lab/fixtures/stwo-15-0.bin) and [hybrid](../current/reference/stwo-15-v2.bin) Stwo 15 scripts. The [Rust test](../current/lab/src/conformance.rs) decodes each instruction so bytes inside pushed data never count as opcodes.
+
+| Top-level instructions in Stwo 15 | Ross | Hybrid | Where the work goes |
+|---|---:|---:|---|
+| `OpZkPrecompile` | 0 | 0 | Neither script calls a built-in proof verifier. |
+| `OpFieldDot` | 577 | 0 | Blocks compute running sums of products. |
+| `OpFieldBitProduct` | 729 | 0 | Blocks update state under a selector. |
+| `OpGather` | 179 | 0 | Regions still perform 179 indexed reads. |
+| `OpDefinePlans` | 0 | 1 | One dictionary holds eight blocks. |
+| `OpRegion` | 0 | 157 | The regions make 577 + 729 = 1,306 block calls. |
+
+**Seven other instructions remain in both encodings** for all three Stwo fixtures. The pinned fork supplies `OpBlake2s`, `OpHashChain`, `OpFieldDefine`, `OpFieldAdd`, `OpFieldSub`, `OpFieldMul` and `OpFieldInv`. [Released Kaspa v2.3.0](https://github.com/kaspanet/rusty-kaspa/blob/v2.3.0/crypto/txscript/src/opcodes/mod.rs#L1508-L1526) treats those byte values and the experimental vector and region instructions as unknown.
+
+That gives ten distinct instructions outside the release for Ross's Stwo scripts and nine for the hybrid scripts. Enabling just the two hybrid instructions would still leave seven missing dependencies for these scripts. The region language itself also needs validation, limits and pricing.
 
 ## What changes for a verifier author?
 
 Imagine two teams verifying different proofs. Both need a dot product. One team later changes its calculation to `a × (a + b)`. Neither team needs a vendor ID in the arithmetic program.
 
 1. **The author supplies the calculation.** The compiler writes small programs called arithmetic blocks into a script-local list called a dictionary. The script commits to the operations. The proof supplies values to check. In the lab's pay-to-script-hash transactions, changing the program also changes the script commitment.
-2. **Every node has a general evaluator.** It can execute each valid block from its definition. The pinned Kaspa host still handles branching, hashing, scalar field arithmetic and final checks.
-3. **A node may recognize a block.** If it knows an equivalent native routine, it can try that routine. A node with no such routine can evaluate the program directly. The proof author has no authority to install executable native code on a node.
+2. **Every implementation of the proposed language needs a general evaluator.** It can execute each valid block from its definition. The pinned Kaspa host still handles branching, hashing, scalar field arithmetic and final checks.
+3. **The implementation can accelerate known blocks.** When recognition is enabled, the evaluator matches the full definition against fixed templates. Native routines are part of the software. A script can only supply data and instructions from the language.
 
-![A reference node and a node with native Dot must both return 28 at 41 vector ticks.](figures/hybrid.svg)
+**How to read the diagram.** The [test harness](../current/lab/src/conformance.rs) runs the same transaction in several modes within one executable. The diagram shows two of those runs, `reference` and `auto`. Comparing them with the same script, context and budget is a differential test.
+
+![One verifier runs the same bytes in reference and auto modes. Both must return 28 for 41 ticks.](figures/hybrid.svg)
+
+With the same version, options, mode and script, two instances make the same recognition decision. The [mode](../current/lab/src/verifier/application/mod.rs) determines whether the evaluator performs the [byte comparison](../current/lab/src/verifier/adapters/recognition.rs). The matcher has no CPU feature input. A new release could add a template, but every supported implementation must still agree on outputs, errors, state and charges.
 
 **What makes this hybrid?** Kaspa Script runs the surrounding verifier. Small arithmetic programs handle repeated calculations. The [first prototype](../history/v1/Benchmark.md#experiment) already did this before native recognition existed. V2 connects calculations through shared buffers. Every example below works with recognition and fusion switched off.
 
-**Two optional optimizations** address different costs. Recognition replaces one known calculation with an equivalent native routine. Host fusion reduces the cost of parsing and dispatching adjacent Script instructions. A node can even fuse Ross's original instructions without accepting any hybrid bytecode.
+**Two optional optimizations** address different costs. Recognition replaces one known calculation with an equivalent native routine. Host fusion reduces the cost of parsing and dispatching adjacent Script instructions. The lab can fuse Ross's original instructions without changing their bytes.
 
 ## What exactly would consensus have to understand?
 
@@ -32,7 +67,9 @@ We want efficient dot products, selected products and indexed reads. Our proposa
 | `OpFieldBitProduct` | Start with an input value. Multiply by a factor when its selector bit is set. | Selector semantics, including validation of skipped factors |
 | `OpGather` | Read elements from a buffer by index inside a region. | Widths, index bounds and the all-ones zero-fill marker |
 
-For instance, the third example below reuses an input in the second gate. It needs no new named primitive. We still rely on the pinned host for field setup, scalar operations and inversion. Gather still exists as an indexed read. Masking still has an explicit rule. Counting top-level opcodes alone would hide those costs.
+**What is actually more general?** Ross's Script can already compose scalar additions and multiplications. The advantage here is that the author can change the formula **inside the loop**. For example, the same block interface can compute either a running dot product or `a × (a + b)` for each of many independent rows. Both formulas use the same two host instructions. Only the first has a native template today.
+
+That flexibility has a cost. Every implementation must validate a small program and handle its register limits and failure rules. Indexed reads and selectors also have explicit semantics. A smaller number of top-level opcodes does not establish a simpler consensus specification.
 
 The [experimental host patch](../current/lab/host.patch) exposes two entry points for this format.
 
@@ -103,11 +140,11 @@ In [Simplicity](https://docs.simplicity-lang.org/documentation/jets/), an integr
 
 For example, today's client can compute `4 × (4 + 7) = 44` using the generic plan. Suppose a future client recognizes that exact block. With the same script, operands and 41-tick budget, both clients must still return `2c 00 00 00`. If the routine is faster, upgraded nodes benefit without the author republishing the verifier. Today's recognizer only attempts Dot in the first of the three examples.
 
-### What a node actually does
+### How recognition works in auto and V3
 
-![After checking the call and charging for it, the node can try a native routine. An error uses the generic plan on the same debit. A successful native result goes straight to the caller.](figures/jet.svg)
+![After checking the call and charging for it, the compiled evaluator tries a matching native routine. An error uses the generic plan on the same debit. A successful native result goes straight to the caller.](figures/jet.svg)
 
-1. **At installation** the [recognizer](../current/lab/src/verifier/adapters/recognition.rs) reconstructs candidate templates and compares the complete descriptor, including modulus, flags, widths, constants, wiring and outputs. A mathematically equivalent rearrangement can miss. Missing is safe because the generic program remains available.
+1. **At installation** the [compiled evaluator](../current/lab/src/verifier/adapters/compiled.rs) checks each definition once when recognition is enabled. The [recognizer](../current/lab/src/verifier/adapters/recognition.rs) reconstructs candidate templates and compares the complete descriptor, including modulus, flags, widths, constants, wiring and outputs. A mathematically equivalent rearrangement can miss. Missing is safe because the generic program remains available.
 2. **At execution** the [region evaluator](../current/lab/src/verifier/adapters/region.rs) validates the call shape and selector, debits the vector cost and applies the work limit for the original logical registers. Only then can it call native Dot or BitProduct.
 3. **On a miss or native error** the compiled generic evaluator runs with that same debit. It establishes the result or the rejection. An error never gives the native routine permission to choose a different first failure. The independent scalar reference remains the comparison standard.
 4. **On native success** the lab uses the output. It does not rerun the reference in production-style timing. A match identifies the intended formula. It cannot prove that the Rust routine computed it correctly. An incorrect successful result escapes fallback.
@@ -124,25 +161,33 @@ The [original research survey](../research/Verifier-Instruction-Sets.md) compare
 |---|---|---|
 | [Ethereum EIP-6690, EVMMAX](https://eips.ethereum.org/EIPS/eip-6690) | Specify a modulus, keep values in virtual registers and perform modular add, subtract and multiply without round trips through the main VM stack. | This stagnant proposal describes EVM contexts, wide operands, memory transfers and strided access. Our block carries a modulus from 3 through 2³¹−1, four-byte little-endian residues and a fixed row/column traversal. No EVM gas table or Montgomery encoding is imported. |
 | [Cairo circuits](https://www.starknet.io/cairo-book/ch12-10-arithmetic-circuits.html) and the [Mod builtin](https://www.starknet.io/cairo-book/ch204-02-08-mod-builtin.html) | Describe arithmetic as connected gates. Keep the wiring separate from the values supplied at execution. | Cairo's builtin uses value and offset tables and can deduce missing operands in supported cases. The lab evaluates explicit forward gates on known inputs. It uses neither Cairo's proof machinery nor its 384-bit layout. |
-| [Simplicity jets](https://docs.simplicity-lang.org/documentation/formal-verification/) | Give native acceleration a precise mathematical operation to match. | The lab detects templates locally. Simplicity's jet encodings and pricing stay specific to its blockchain integration. |
+| [Simplicity jets](https://docs.simplicity-lang.org/documentation/formal-verification/) | Give native acceleration a precise mathematical operation to match. | The compiled evaluator detects templates at installation. Simplicity's jet encodings and pricing stay specific to its blockchain integration. |
 
 The [compiler](../current/lab/src/compiler.rs) expands supported extension-field products into base arithmetic, shares identical gates and removes simple identities. The [plan compiler](../current/lab/src/verifier/application/plan.rs) can reuse storage and combine single-use products with addition or subtraction. That internal rewrite is separate from [host fusion](../current/lab/src/verifier/adapters/fusion.rs), which groups neighboring Script instructions. Neither rewrite defines which verifier programs are valid.
 
 ## How much does generality cost?
 
+**The language is generic. The arithmetic for a known block can still be specialized.** The [region evaluator](../current/lab/src/verifier/adapters/region.rs#L211-L236) uses the same Rust calls, `f.dot` or `f.bit_product`, for the forced control and a recognized block. The control supplies the host field directly. Recognition gets the field from the matching block definition.
+
+![The forced control and a matching hybrid block use the same Rust arithmetic. A miss goes to the compiled generic plan.](figures/dispatch.svg)
+
+Matching happens once per dictionary installation. In [Stwo 15](../current/reference/stwo-15-v2.stats) eight definitions serve 1,306 calls. The [meter records](../current/reference/meters.csv) show 1,306 native attempts in `auto`, zero in `v2` and the same 1,121,092 vector ticks in both. Stwo 21 and 70 have 1,780 and 6,631 attempts respectively. The frontend emits those templates. New formulas can miss them entirely.
+
 We compare three paths **with host fusion off**. They share the region machinery and tasks. The `ross_region` control uses the experimental `ed` instruction to force Ross's field routines. The generic `v2` and recognizing `auto` paths run identical `ec` scripts. The control is deliberately a different encoding.
 
 Median milliseconds for full Stwo scripts, 101 timed repetitions per case, Rust 1.95.0, virtual Apple M3 Max, macOS ARM64. Figures come from the [same post-refactor run](results/refactor.csv), column `after_p50_us`. Lower is faster.
 
-| Stwo queries | Forced native | Generic plan | Generic plan with recognition | Generic overhead vs forced |
+| Stwo queries | Forced native | Generic plan | With recognition | Recognition vs forced |
 |---|---:|---:|---:|---:|
-| 15 | 2.388 | 2.521 | 2.442 | +5.5% |
-| 21 | 3.231 | 3.420 | 3.244 | +5.9% |
-| 70 | 14.071 | 14.251 | 14.110 | +1.3% |
+| 15 | 2.388 | 2.521 | 2.442 | +2.2% |
+| 21 | 3.231 | 3.420 | 3.244 | +0.4% |
+| 70 | 14.071 | 14.251 | 14.110 | +0.3% |
 
 Even with recognition disabled, the generic plan finished within 1.3–5.9% of the forced control on these three proofs. Recognition narrowed the measured gap to 0.3–2.2%. These are whole-script timings including common work. They do not measure the cost of an individual gate. The generic plan is compiled and optimized. It is separate from the deliberately simple reference.
 
-**A case where the trade is expensive.** In the short WHIR Tower fold replay, forced native arithmetic took 14.625 µs. The generic plan took 27.375 µs (+87.2%). Recognition reduced that to 17.667 µs. We accept a modest cost for flexibility, but this example shows why a single percentage cannot describe the design.
+**Did this hold on another architecture?** In the separate [archived Linux x86-64 benchmark](../current/Benchmark-v3.md#3-isolate-the-execution-effects), the corresponding differences were +2.3%, +0.5% and −0.4%. That run used the earlier code. Each percentage compares medians within its own run. The results support near-native time on these generated Stwo scripts. They provide no general bound and make no comparison to a whole-proof precompile.
+
+**A case where the trade is expensive.** In the short WHIR Tower fold replay, forced native arithmetic took 14.625 µs. The generic plan took 27.375 µs (+87.2%). Recognition reduced that to 17.667 µs, still 20.8% above forced native. We accept a modest cost for flexibility, but this example shows why a single percentage cannot describe the design.
 
 **What if Ross's original scripts also get fusion?** The next comparison enables host fusion on both sides. The middle column isolates what the generic plan can do before recognition. All figures are medians from the same run.
 
@@ -199,10 +244,10 @@ Peak live Rust heap is separate again. For Stwo 15 it rose from 137,336 bytes on
 
 The protocol would standardize a language and its prices. A new proof system could then supply a new script **if** its operations, data movement and host requirements fit the language and the resulting transaction fits the limits. No proof-system name or vendor ID appears in a block. Verifier authors still own their proof format, transcript, parameters, compiler and correctness.
 
-The current frontend targets the same templates the recognizer checks. Its hit rate cannot predict how often independently written programs will match. The native templates specialize three moduli. The lab still relies on Kaspa opcodes for surrounding work. A new hash, wider arithmetic or cheaper consensus charge could need new rules. The full RISC Zero experiment keeps a native host. SP1 and leanVM cover sections. WHIR script timings cover captured folds. The Open Magnetar binary graph is a separate adapter. The binary-field experiments do not establish coverage by this modular block language.
+The current frontend targets the same templates the recognizer checks. Its hit rate cannot predict how often independently written programs will match. The native templates specialize three moduli. The lab still relies on Kaspa opcodes for surrounding work. A new hash, wider arithmetic or cheaper consensus charge could need new rules. The separate RISC Zero benchmark keeps a native host and exercises just the constraint polynomial in Script. It is a timing experiment with historical fixtures. SP1 and leanVM cover sections. WHIR script timings cover captured folds. The Open Magnetar binary graph is a separate adapter. The binary-field experiments do not establish coverage by this modular block language.
 
 The next meaningful test is an independently written verifier using the frozen language, with recognition disabled and all work priced. Until then, genericity is a property of the arithmetic interface. End-to-end portability and consensus readiness remain open.
 
 ## Reproduce
 
-Run `bash scripts/benchmark.sh conformance` from the repository root. Look for `hybrid_arithmetic_examples_contract` and `hybrid_buffer_examples_contract`. These check the examples against the scalar reference and the other hybrid modes. The `stwo_transaction_size_contract` test checks the signature script length and estimated transaction size against the host snapshot. See [the lab instructions](../README.md#run-the-checks) to reproduce performance measurements.
+Run `bash scripts/benchmark.sh conformance` from the repository root. Look for `hybrid_arithmetic_examples_contract` and `hybrid_buffer_examples_contract`. These check the examples against the scalar reference and the other hybrid modes. The `stwo_opcode_contract` test parses both encodings of each Stwo fixture and checks the native attempts, vector calls and indexed reads. The `stwo_transaction_size_contract` test checks the signature script length and estimated transaction size against the host snapshot. See [the lab instructions](../README.md#run-the-checks) to reproduce performance measurements.

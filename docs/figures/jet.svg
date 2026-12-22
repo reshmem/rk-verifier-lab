@@ -12,7 +12,7 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#152f4b} .label{font-size:16px;
 <rect width="1200" height="628" rx="24" fill="#f4f7fa"/>
 <text x="36" y="44" class="label">KASPA VERIFIER LAB   /   04     •     JET-LIKE EXECUTION</text>
 <text x="36" y="92" font-size="37" font-weight="bold">Fallback handles errors. A wrong result can still pass.</text>
-<text x="36" y="133" class="body">At installation the node can match the full block to a template. The script keeps the original gates.</text>
+<text x="36" y="133" class="body">In auto and V3, the evaluator compares the full block to a template at installation. The CPU plays no role in matching.</text>
 <rect x="36" y="188" width="305" height="137" rx="14" fill="#152f4b"/>
 <text x="56" y="222" class="label white">AT EACH CALL</text>
 <text x="56" y="262" class="head white">Check shape and cost</text>
@@ -21,7 +21,7 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#152f4b} .label{font-size:16px;
 <text x="416" y="216" class="note" text-anchor="middle">passes and</text>
 <text x="416" y="240" class="note" text-anchor="middle">has a match</text>
 <rect x="498" y="188" width="308" height="137" rx="14" fill="#e2f4ee" stroke="#288779" stroke-width="2"/>
-<text x="519" y="222" class="label mint">OPTIONAL FAST PATH</text>
+<text x="519" y="222" class="label mint">MATCHED BLOCK</text>
 <text x="519" y="262" class="head">Try native arithmetic</text>
 <text x="519" y="298" class="body">Dot or BitProduct</text>
 <path class="edge" d="M806 255H933"/>

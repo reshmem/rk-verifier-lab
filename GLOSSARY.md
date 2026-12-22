@@ -4,9 +4,17 @@ The verifier decides whether a script succeeds and how much work it consumes und
 
 ## Language
 
+**Node**
+
+A running instance of Kaspa software that validates transactions. The lab can compare execution modes within one test executable.
+
+**Execution mode**
+
+The harness setting that selects the scalar reference or a compiled evaluator and its optimizations. The default is the reference. Only the benchmark build exposes mode selection.
+
 **Hybrid execution**
 
-Kaspa Script handles the surrounding verifier. Bounded arithmetic programs express repeated calculations. A node can run the generic evaluator or use an equivalent native routine for a recognized block.
+Kaspa Script handles the surrounding verifier. Bounded arithmetic programs express repeated calculations. The generic evaluator handles every supported block. Recognition can accelerate an exact match.
 
 **Gate**
 
@@ -42,7 +50,7 @@ Executing a group of adjacent Script instructions together while preserving ever
 
 **Recognition**
 
-Matching a complete **block** description to a supported field operation. A match permits an execution attempt. A miss leaves the original calculation intact.
+Matching a complete **block** description to a supported field operation. With recognition enabled, the matcher uses the block bytes and fixed templates. CPU features play no role. A match permits an attempt after validation and charging. A miss runs the compiled plan.
 
 **Vector tick**
 

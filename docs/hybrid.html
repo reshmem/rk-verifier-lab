@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>One script, two nodes · Kaspa verifier lab</title>
+<title>One script, two test modes · Kaspa verifier lab</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#152f4b;--sub:#4a6179;--line:#c9d7e3;--teal:#106758;--foam:#e1f4ed;--warm:#92420f;--paper:#f4f7fa}
@@ -14,7 +14,7 @@ p,h1,h2,h3{margin:0}p{max-width:76ch}h1{font-size:clamp(30px,4.8vw,48px);line-he
 h2{font-size:24px;line-height:1.25;letter-spacing:-.025em;margin:0 0 8px}
 .eyebrow,legend{font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:740;color:var(--sub)}
 .intro{font-size:18px;color:var(--sub)}
-.controls,.nodes,.facts{display:grid;gap:16px}
+.controls,.runs,.facts{display:grid;gap:16px}
 .controls{grid-template-columns:1.7fr 1fr 1fr}
 fieldset{padding:0;min-width:0;border:0;margin:0}
 legend{padding:0;margin-bottom:7px}
@@ -37,12 +37,12 @@ code{font:0.94em Menlo,Consolas,monospace}
 .bytes code:last-child{color:var(--teal);background:var(--foam)}
 figcaption,.small{font-size:15px;line-height:1.5;color:var(--sub);margin-top:8px}
 #cost{max-width:none;padding:13px 18px;margin:14px 0;background:var(--foam);border-radius:11px;color:var(--teal);font-weight:630}
-.nodes{grid-template-columns:1fr 1fr}
-.node strong{display:block;margin:6px 0;font-size:26px;letter-spacing:-.025em}
+.runs{grid-template-columns:1fr 1fr}
+.run strong{display:block;margin:6px 0;font-size:26px;letter-spacing:-.025em}
 #candidate{border:2px solid #398173;padding:21px}
 #candidate .eyebrow{color:var(--teal)}
 .low #cost{background:#ffead8;color:var(--warm)}
-.low .node strong{color:var(--warm)}
+.low .run strong{color:var(--warm)}
 .low svg .gate{fill:#60738a}
 .low .route{stroke-dasharray:6 6}
 .facts{grid-template-columns:1fr 1fr 1fr}
@@ -51,15 +51,15 @@ details{margin-bottom:16px}summary{cursor:pointer;font-weight:670}
 pre{white-space:pre-wrap;font-size:14px;line-height:1.8;margin-bottom:0}
 footer{color:var(--sub);font-size:14px;border-top:1px solid var(--line);padding-top:17px}
 @media(max-width:870px){.circuit{grid-template-columns:1fr}.controls{grid-template-columns:1fr 1fr}.controls fieldset:first-child{grid-column:1/-1}.facts{grid-template-columns:1fr}.circuit svg{max-width:660px;margin:auto}.bytes{margin-top:6px}}
-@media(max-width:575px){main{padding:21px 15px}.nodes{grid-template-columns:1fr}.card{padding:15px}#candidate{padding:14px}.choices span{font-size:14px}legend,.eyebrow{font-size:12px}.controls{gap:10px}svg .caption{font-size:20px}.circuit{gap:8px}.intro{font-size:16px}.node strong{font-size:23px}}
+@media(max-width:575px){main{padding:21px 15px}.runs{grid-template-columns:1fr}.card{padding:15px}#candidate{padding:14px}.choices span{font-size:14px}legend,.eyebrow{font-size:12px}.controls{gap:10px}svg .caption{font-size:20px}.circuit{gap:8px}.intro{font-size:16px}.run strong{font-size:23px}}
 </style>
 </head>
 <body>
 <main>
 <header>
-<p class="eyebrow">Kaspa verifier lab &nbsp; / &nbsp; Interactive example</p>
-<h1>Two nodes must reach the same answer.</h1>
-<p class="intro">Change the program, switch recognition off or cut the budget by one tick. The two nodes always read the same script. Host fusion is off throughout this example.</p>
+<p class="eyebrow">Kaspa verifier lab &nbsp; / &nbsp; Differential test illustration</p>
+<h1>One script, two test modes, one result.</h1>
+<p class="intro">Compare two selected runs of one Rust test binary. The same script and budget go to the scalar reference and your chosen compiled mode. Host fusion stays off.</p>
 </header>
 <noscript>Enable JavaScript to explore the examples or read the companion guide in hybrid.md.</noscript>
 <section class="controls" aria-label="Experiment controls">
@@ -68,9 +68,9 @@ footer{color:var(--sub);font-size:14px;border-top:1px solid var(--line);padding-
 <label><input type="radio" name="block" value="sum"><span>4 + 7</span></label>
 <label><input type="radio" name="block" value="cairo"><span>4 × (4 + 7)</span></label>
 </div></fieldset>
-<fieldset><legend>2 &nbsp; Recognition on B</legend><div class="choices">
-<label><input type="radio" name="recognize" value="on" checked><span>On</span></label>
-<label><input type="radio" name="recognize" value="off"><span>Off</span></label>
+<fieldset><legend>2 &nbsp; Compiled mode</legend><div class="choices">
+<label><input type="radio" name="recognize" value="on" checked><span>auto</span></label>
+<label><input type="radio" name="recognize" value="off"><span>v2</span></label>
 </div></fieldset>
 <fieldset><legend>3 &nbsp; Vector budget</legend><div class="choices">
 <label><input type="radio" name="budget" value="41" checked><span>41 ticks</span></label>
@@ -107,21 +107,21 @@ footer{color:var(--sub);font-size:14px;border-top:1px solid var(--line);padding-
 </div>
 </div>
 <p id="cost"></p>
-<div class="nodes">
-<div class="card node"><p class="eyebrow">Node A &nbsp; / &nbsp; Scalar reference</p><strong id="answerA"></strong><p id="pathA"></p></div>
-<div id="candidate" class="card node"><p class="eyebrow">Node B &nbsp; / &nbsp; Optimized client</p><strong id="answerB"></strong><p id="pathB"></p></div>
+<div class="runs">
+<div class="card run"><p class="eyebrow">Scalar reference</p><strong id="referenceResult"></strong><p id="referencePath"></p></div>
+<div id="candidate" class="card run"><p class="eyebrow" id="mode"></p><strong id="compiledResult"></strong><p id="compiledPath"></p></div>
 </div>
 </section>
-<details class="card"><summary>See the actual 39 script bytes</summary>
+<details class="card"><summary>See the 39 script bytes shared by both runs</summary>
 <pre id="wire"></pre>
-<p class="small">Hexadecimal. The 17-byte dictionary starts after the first byte. The two gate triples start at byte 10 of that dictionary, counting from zero. Each input is a four-byte little-endian word. The fee schedule for a production network is still open.</p>
+<p class="small">Hexadecimal. The 17-byte dictionary starts after the first byte. The two gate triples start at byte 10 of that dictionary, counting from zero. Each input is a four-byte little-endian word. The lab uses <code>eb</code> to install the dictionary and <code>ec</code> to execute the region. These experimental instructions are absent from released Kaspa v2.3.0.</p>
 </details>
 <section class="facts">
-<div><h3>Why can this change?</h3><p>Each gate reads only earlier values. Programs can rearrange the gates within the supported rules. The graph of those dependencies is a DAG.</p></div>
-<div><h3>What is a jet?</h3><p>A fast native implementation of a specified operation. Here the script carries the full program. Recognition is local, with no charge discount.</p></div>
-<div><h3>What does 40 test?</h3><p>The vector debit must fail before either node computes. The 17 dictionary bytes and 8 region bytes still count toward the separate plan guard.</p></div>
+<div><h3>Who selects the mode?</h3><p>The test harness sets it. With the same version, settings and script, the matcher makes the same decision on ARM64 and x86-64.</p></div>
+<div><h3>What is a jet?</h3><p>A fast native implementation of a specified operation. Here the script carries the full program. The auto mode checks the full block. A match never changes the charge.</p></div>
+<div><h3>What does 40 test?</h3><p>The vector debit must fail before either run computes. The 17 dictionary bytes and 8 region bytes still count toward the separate plan guard.</p></div>
 </section>
-<footer>This local illustration shows the fixed examples checked by <code>hybrid_arithmetic_examples_contract</code>. It displays the expected Rust results. It does not run a zkVM or prove equivalence. The modulus is 2,147,483,647. The examples assume enough host units and plan budget.</footer>
+<footer>This page illustrates expected outcomes from <code>hybrid_arithmetic_examples_contract</code>. Run the Rust test to compare actual executions. The modulus is 2,147,483,647. The examples assume enough host units and plan budget.</footer>
 </main>
 <script>
 const byId = id => document.getElementById(id);
@@ -139,6 +139,7 @@ function show(){
   const mid=choice==='dot'?4*7:4+7, out=reuse?4*mid:0+mid;
   byId('example').classList.toggle('low',!enough);
   put('formula',block.name);
+  put('mode',enabled?'auto · recognition on':'v2 · recognition off');
   put('op1',choice==='dot'?'×':'+');put('op2',reuse?'×':'+');
   put('extra',reuse?'Reuse 4':'State = 0');
   byId('state').style.display=reuse?'none':'';
@@ -148,9 +149,11 @@ function show(){
   put('gate1',block.first);put('gate2',block.second);put('shape',block.detail);
   put('cost',enough?'41 ticks spent = 32 fixed + 8 input bytes + 1 for the vector shape. Plan guard = 33.':'40 ticks available. Both stop before gate 1. Vector ticks spent = 0. Plan guard = 25.');
   const answer=enough?'Returns '+out+'  ·  '+out.toString(16).padStart(2,'0')+' 00 00 00':'Rejects  ·  vector budget';
-  put('answerA',answer);put('answerB',answer);
-  put('pathA',!enough?'The debit fails. Both operands stay on the stack.':(choice==='dot'?'4 × 7 = 28. Add zero to get 28.':reuse?'4 + 7 = 11. Multiply by 4 to get 44.':'4 + 7 = 11. Add zero to get 11.'));
-  put('pathB',!enough?'The debit fails before native dispatch. No result is exported.':!enabled?'Recognition is off. Run the compiled generic plan.':matched?'Exact match. Try native Dot. On error, reuse the charge and run the generic plan.':'No exact match. Run the compiled generic plan. No new native routine is required.');
+  put('referenceResult',answer);put('compiledResult',answer);
+  put('referencePath',!enough?'The debit fails. Both operands stay on the stack.':(choice==='dot'?'4 × 7 = 28. Add zero to get 28.':reuse?'4 + 7 = 11. Multiply by 4 to get 44.':'4 + 7 = 11. Add zero to get 11.'));
+  const matchStatus=!enabled?'Recognition disabled.':matched?'Dot matched at installation.':'No matching template.';
+  const execution=!enough?'The debit fails. No arithmetic runs.':matched?'Try native Dot. On error, run the generic plan with the same charge.':'Run the compiled generic plan.';
+  put('compiledPath',matchStatus+' '+execution);
   put('wire',[
     '11 ff ff ff 7f 02 01 01 01 00 02 '+block.first+' '+block.second+' 07 eb',
     '04 04 00 00 00 04 07 00 00 00',

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="610" viewBox="0 0 1200 610" role="img" aria-labelledby="title desc">
+<title id="title">How a programmable script reaches native arithmetic</title>
+<desc id="desc">The forced control and the matching hybrid block call the same Rust methods for Dot or BitProduct. A different block runs the compiled gates. On Stwo 15 with fusion off, the control took 2.388 milliseconds and automatic recognition took 2.442 milliseconds on ARM64.</desc>
+<defs>
+<marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#506581"/></marker>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;fill:#152f4b}
+.label{font-size:16px;letter-spacing:1.6px;font-weight:700}
+.body{font-size:20px}.head{font-size:24px;font-weight:bold}.note{font-size:18px;fill:#506581}
+.white{fill:white}.mint{fill:#126860}.edge{stroke:#506581;stroke-width:2.5;fill:none;marker-end:url(#arrow)}
+</style>
+</defs>
+<rect width="1200" height="610" rx="24" fill="#f4f7fa"/>
+<text x="36" y="44" class="label">KASPA VERIFIER LAB   /   STWO 15     •     HOST FUSION OFF</text>
+<text x="36" y="92" font-size="37" font-weight="bold">Two ways to reach the same Rust arithmetic.</text>
+<text x="36" y="134" class="body">Both paths use the same region engine. The control forces a routine. The hybrid first checks the program.</text>
+<rect x="36" y="170" width="334" height="133" rx="13" fill="#fff" stroke="#afc0d1" stroke-width="2"/>
+<text x="58" y="204" class="label">CONTROL   /   ROSS_REGION</text>
+<text x="58" y="243" class="head">Force native arithmetic</text>
+<text x="58" y="278" class="body">2.388 ms for the full script</text>
+<path d="M370 238 H817" class="edge"/>
+<text x="597" y="220" text-anchor="middle" class="note">Use the host field directly</text>
+<rect x="36" y="353" width="334" height="133" rx="13" fill="#e2f4ee" stroke="#288779" stroke-width="2"/>
+<text x="58" y="387" class="label mint">HYBRID   /   AUTO</text>
+<text x="58" y="426" class="head">Match 8 definitions once</text>
+<text x="58" y="461" class="body">2.442 ms for the full script</text>
+<path d="M370 421H425Q439 421 439 407V312Q439 298 453 298H817" class="edge"/>
+<text x="625" y="283" text-anchor="middle" class="note">Exact match and budget available</text>
+<rect x="826" y="170" width="338" height="172" rx="13" fill="#152f4b"/>
+<text x="850" y="204" class="label white">SAME NATIVE METHODS</text>
+<text x="850" y="245" class="head white">Dot or BitProduct</text>
+<text x="850" y="282" class="body white">1,306 native attempts in auto</text>
+<text x="850" y="313" class="body white">on this proof</text>
+<path d="M439 421H817" class="edge"/>
+<text x="622" y="400" text-anchor="middle" class="note">Different formula, no match</text>
+<rect x="826" y="366" width="338" height="120" rx="13" fill="#fff" stroke="#afc0d1" stroke-width="2"/>
+<text x="850" y="401" class="label">GENERIC PLAN</text>
+<text x="850" y="439" class="head">Run the supplied gates</text>
+<text x="850" y="469" class="note">Also used after a native error.</text>
+<rect x="36" y="516" width="1128" height="69" rx="13" fill="#e4ebf3"/>
+<text x="57" y="558" class="body"><tspan font-weight="bold">+2.2% elapsed time</tspan>   •   Medians of 101 runs on macOS ARM64. Matching never changes the vector charge.</text>
+</svg>

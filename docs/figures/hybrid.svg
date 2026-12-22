@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 570" width="1200" height="570" role="img" aria-labelledby="title desc">
-<title id="title">A node can run a verifier it has never seen</title>
-<desc id="desc">Two nodes read the same script. One runs its arithmetic gates and another recognizes the complete dot product block. At 41 ticks both must return 28. At 40 both reject. A native error or missing match uses the generic plan.</desc>
+<title id="title">The same verifier runs one script in two test modes</title>
+<desc id="desc">The lab runs the same script once in reference mode and again in auto mode. Only auto checks for a native Dot template. Both runs must return 28 for 41 ticks and reject at 40. Host fusion is off.</desc>
 <defs>
   <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#506581"/></marker>
   <style>
@@ -12,8 +12,8 @@
   </style>
 </defs>
 <rect width="1200" height="570" rx="24" fill="#f4f7fa"/>
-<text x="36" y="44" class="label" fill="#516984">KASPA VERIFIER LAB   /   01     •     HYBRID EXECUTION</text>
-<text x="36" y="91" font-size="37" font-weight="bold">A node can run a calculation it has never seen.</text>
+<text x="36" y="44" class="label" fill="#516984">KASPA VERIFIER LAB   /   01     •     DIFFERENTIAL TEST</text>
+<text x="36" y="91" font-size="37" font-weight="bold">One script, two test modes, one required result.</text>
 <rect x="36" y="137" width="264" height="286" rx="16" fill="#152f4b"/>
 <text x="58" y="171" class="label white">ONE SCRIPT</text>
 <text x="58" y="219" class="head white">Dot product</text>
@@ -24,16 +24,16 @@
 <text x="58" y="391" class="body white">Budget of 41 ticks</text>
 <path class="edge" d="M300 281H325V201H398"/>
 <path class="edge" d="M325 281V368H398"/>
-<text x="354" y="187" class="note" text-anchor="middle">reads</text>
-<text x="354" y="354" class="note" text-anchor="middle">reads</text>
+<text x="354" y="187" class="note" text-anchor="middle">input</text>
+<text x="354" y="354" class="note" text-anchor="middle">input</text>
 <rect x="406" y="124" width="389" height="143" rx="16" fill="#fff" stroke="#afc0d1" stroke-width="2"/>
-<text x="430" y="157" class="label">NODE A   /   REFERENCE</text>
+<text x="430" y="157" class="label">REFERENCE MODE</text>
 <text x="430" y="198" class="head">Evaluates the gates</text>
 <text x="430" y="234" class="body">Multiply 4 by 7, then add zero.</text>
 <rect x="406" y="301" width="389" height="143" rx="16" fill="#e2f4ee" stroke="#288779" stroke-width="2"/>
-<text x="430" y="334" class="label water">NODE B   /   OPTIONAL</text>
-<text x="430" y="375" class="head">Recognizes the block</text>
-<text x="430" y="411" class="body">Exact match? Try native Dot.</text>
+<text x="430" y="334" class="label water">AUTO MODE</text>
+<text x="430" y="375" class="head">Matches the Dot template</text>
+<text x="430" y="411" class="body">After the debit, try native Dot.</text>
 <path class="edge" d="M795 201H929"/>
 <path class="edge" d="M795 368H929"/>
 <text x="862" y="185" class="note" text-anchor="middle">returns</text>
@@ -45,6 +45,6 @@
 <path d="M956 328H1144" stroke="#d4dee7" stroke-width="2"/>
 <text x="1050" y="378" class="head" text-anchor="middle">41 ticks</text>
 <rect x="36" y="469" width="1128" height="77" rx="13" fill="#e4ebf3"/>
-<text x="57" y="499" class="body"><tspan font-weight="bold">No match or native error?</tspan> Node B runs the generic plan using the same charge.</text>
-<text x="57" y="528" class="body"><tspan font-weight="bold">Only 40 ticks?</tspan> Both stop before arithmetic. Neither spends any vector ticks.</text>
+<text x="57" y="499" class="body"><tspan font-weight="bold">Two selected runs.</tspan> The same test binary changes modes. Host fusion stays off.</text>
+<text x="57" y="528" class="body"><tspan font-weight="bold">Only 40 ticks?</tspan> Both runs stop before arithmetic. No vector ticks are spent.</text>
 </svg>

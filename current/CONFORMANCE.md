@@ -17,6 +17,14 @@ The runner prints a new directory for every invocation. Its `lab/results/conform
 
 The [GitHub workflow](../.github/workflows/verifier.yml) runs the x86-64 smoke suite on pushes to main and pull requests. A manual run also starts ARM64 conformance on the same revision. Both jobs check the reported architecture, compare their output against the same tracked file and save the logs and fingerprints. The Linux runner labels follow the [GitHub runner table](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for-private-repositories).
 
+## What changes between runs?
+
+The [hybrid example test](lab/src/conformance.rs) runs one Rust binary with fresh interpreter instances. It fixes the script and budget and deliberately selects different [modes](lab/src/verifier/application/mod.rs). With host fusion off, `reference` evaluates the gates directly, `v2` uses the generic compiled plan and `auto` enables matching. With fusion on, `v2_fused` and `v3` differ in recognition. The script cannot choose a mode.
+
+The test also repeats each of those five modes twice per example and budget. At 41 ticks only `auto` and `v3` attempt native Dot for the exact dot product. At 40 ticks no routine runs, even if installation found a match. The test checks attempts separately from observable equivalence. Repeating one mode tests repeatability on that build. Cross-target checks and the proof obligation remain separate.
+
+The separate `stwo_opcode_contract` checks the instruction counts of the archived [Stwo scripts](../docs/hybrid.md#what-the-stwo-scripts-actually-use) in both formats. It runs each hybrid script in `auto` to check native attempts, vector calls, indexed reads and the absence of host fusion. These checks describe the fixtures. They place no minimum hit rate on other programs.
+
 ## Fixed inputs and measured results
 
 The archive import is Git commit `467138b`. All 823 file checks passed before editing. Reconstruction reproduced 215 archived cases, 21,715 timing samples, all three tables and the archived report.
