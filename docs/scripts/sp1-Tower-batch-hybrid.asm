@@ -1,0 +1,10 @@
+# sp1-Tower-batch / hybrid / 99 redeem script bytes
+# Decimal byte offset, then Kaspa instructions. Push data is hexadecimal.
+00000  OpData38 0x0100007f02040104000802070b00030c02080b00040e02090b000510020a0b0006120d0f1113
+00039  OpDefinePlans
+00040  OpData4 0x0100007f OpData26 0x0203000000000000000200000000010000000000000000000000
+00072  OpFieldDefine
+00073  OpData22 0x00020100e00a01e00ad802d00001560101b80d100203
+00096  OpRegion
+00097  OpEqualVerify
+00098  OpTrue

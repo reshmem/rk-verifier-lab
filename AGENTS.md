@@ -10,7 +10,9 @@ The research question is how little consensus functionality a blockchain needs t
 
 ## Explaining adoption
 
-Keep the README focused on one proposed implementation. Name every opcode needed by the target scripts, then describe the offline authoring tools, the code to add to Kaspa and a single transaction from source to verdict. Distinguish measured dependencies from a proven minimum. Link to the separate research guide for comparisons. Keep the [porting checklist](docs/adoption.md) and the executable README example in sync.
+Show the hardcoded and hybrid verifier implementations side by side in the README. Start with real scripts on the same payload. Link to both [complete listings](docs/scripts/), the Rust that runs them and a matching intermediate result. Mark decoded instructions, measured costs and partial workloads explicitly. Use the small arithmetic example only to explain the transaction format.
+
+Name every opcode needed by the target scripts, then describe the offline authoring tools and code to add to Kaspa. Distinguish measured dependencies from a proven minimum. Keep the [porting checklist](docs/adoption.md), listings, interactive inputs and executable examples in sync. Regenerate listings and inputs from conformance in a disposable run. Check them with `python3 scripts/check_examples.py <run-directory>`. Never edit the archived binaries to match the documentation.
 
 ## Explaining the design
 

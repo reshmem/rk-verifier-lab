@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hardcoded and hybrid scripts · Kaspa verifier lab</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#122e49;--blue:#285682;--teal:#086452;--sub:#496079;--faint:#f3f6fa;--line:#d2dee9;--mint:#e3f4ec}
+body{font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--faint);margin:0}
+main{max-width:1080px;padding:32px 24px 48px;margin:auto}
+h1,h2,h3,p,pre,fieldset{margin:0}
+h1{font-size:clamp(29px,4.4vw,43px);letter-spacing:-.04em;line-height:1.18;margin:10px 0}
+h2{font-size:22px;letter-spacing:-.02em}h3{font-size:17px}
+section,header{margin-bottom:20px}
+p{max-width:82ch}p+p{margin-top:8px}
+.kicker{font-size:12px;letter-spacing:.13em;font-weight:750;color:var(--sub);text-transform:uppercase}
+small,.note{font-size:14px;color:var(--sub)}
+fieldset{display:flex;border:1px solid var(--line);border-radius:11px;padding:3px;background:white;gap:3px;min-width:0}
+label{position:relative;cursor:pointer}
+label span{border-radius:8px;display:block;padding:7px 13px;font-weight:620;font-size:14px}
+label input{opacity:0;position:absolute}
+input:checked+span{background:var(--ink);color:white}
+button:focus-visible,input:focus-visible+span,input[type=range]:focus-visible{outline:3px solid #c65208;outline-offset:2px}
+.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px 0}
+.box{background:white;border:1px solid var(--line);border-radius:17px;padding:20px;min-width:0}
+.path{border-top:4px solid var(--blue)}
+.path:last-child{border-top-color:var(--teal)}
+.path .kicker{color:var(--blue)}
+.path:last-child .kicker{color:var(--teal)}
+.path h3{margin-top:5px}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace}
+pre{font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;background:#eef4fa;padding:12px 14px;border-radius:9px;margin:13px 0}
+.path:last-child pre{background:#e8f6f0}
+.summary{display:flex;justify-content:space-between;gap:15px;align-items:center;margin-bottom:6px}
+#counter{font-variant-numeric:tabular-nums;color:var(--teal);font-weight:700}
+#controls{display:flex;align-items:center;gap:9px;margin:12px 0 16px}
+button{font:600 14px/1.4 system-ui,sans-serif;cursor:pointer;color:var(--ink);border-radius:8px;padding:7px 12px;border:1px solid #b9cad8;background:white}
+button:hover:not(:disabled){background:var(--faint);border-color:var(--sub)}
+button:disabled{opacity:.45;cursor:default}
+input[type=range]{accent-color:var(--teal);flex:1;min-width:0;cursor:pointer}
+#value{font-weight:700;color:var(--teal)}.terms{margin-bottom:12px}
+table{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums}
+td,th{padding:8px 12px;border-top:1px solid var(--line)}
+th{font-size:14px;font-weight:590;color:var(--sub)}
+td:first-child,th:first-child{text-align:left}
+td:last-child{color:var(--teal);font-weight:700}
+.out{background:var(--ink);color:white;border-radius:11px;padding:14px 17px;margin-top:13px}
+.out .kicker{color:#c8ddef}
+.out code{font-size:clamp(14px,1.75vw,19px);line-height:1.6;word-spacing:2px}
+.out p{font-size:14px;margin-top:6px;color:#d6ede9}
+details{margin-top:16px}summary{cursor:pointer;font-weight:650}
+details p{margin-top:10px}
+#gateBytes{word-break:break-word}
+#failure{border:2px solid #ae3f11;color:#8d260d;padding:18px;background:white}
+@media(max-width:790px){
+main{padding:20px 14px}.paths{grid-template-columns:1fr;gap:12px}.box{padding:15px}
+pre{font-size:14px}.summary{flex-wrap:wrap;gap:4px}th,td{padding:7px 3px;font-size:13px}label span{font-size:13px;padding:7px 10px}
+#controls{gap:6px}button{padding:7px 9px}
+}
+@media(max-width:565px){
+table,tbody{display:block}thead{display:none}tr{display:grid;grid-template-columns:1fr 1fr;padding:10px 0;border-top:1px solid var(--line)}
+td{display:block;border:none;text-align:left;padding:4px 0;font-size:15px}
+td:before{content:attr(data-label);display:block;color:var(--sub);font:500 12px/1.3 system-ui,sans-serif}
+td:first-child{grid-column:1/-1;font-weight:700}td:first-child:before{display:none}td:last-child{background:var(--mint);padding:4px 8px;border-radius:5px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">Kaspa verifier lab &nbsp; / &nbsp; Rust execution traces</div>
+  <h1>One weighted sum, two scripts</h1>
+  <p id="intro"></p>
+</header>
+<noscript>This local walkthrough needs JavaScript. The four .asm files contain the complete instruction listings.</noscript>
+<p id="failure" role="alert" hidden>Trace mismatch. Do not use this page as evidence.</p>
+<section aria-label="Script comparison">
+  <div class="row">
+    <fieldset aria-label="Proof example">
+      <label><input type="radio" name="proof" value="stwo" checked><span>Stwo · query 1</span></label>
+      <label><input type="radio" name="proof" value="sp1"><span>SP1 · batching</span></label>
+    </fieldset>
+    <fieldset aria-label="Display">
+      <label><input type="radio" name="format" value="decoded" checked><span>Decoded</span></label>
+      <label><input type="radio" name="format" value="bytes"><span>Script bytes</span></label>
+    </fieldset>
+  </div>
+  <div class="paths">
+    <article class="box path">
+      <div class="kicker" id="leftLabel"></div>
+      <h3>Kaspa defines the dot product</h3>
+      <pre id="original"></pre>
+      <p class="note" id="leftNote"></p>
+    </article>
+    <article class="box path">
+      <div class="kicker" id="rightLabel"></div>
+      <h3>The script supplies the arithmetic</h3>
+      <pre id="hybrid"></pre>
+      <p class="note" id="rightNote"></p>
+    </article>
+  </div>
+  <p class="note" id="context"></p>
+</section>
+<section class="box" id="work">
+  <div class="summary">
+    <h2>Follow the four running sums</h2>
+    <output id="counter" for="column"></output>
+  </div>
+  <p class="note">Move through the real proof values. Each value multiplies all four coordinates of its weight.</p>
+  <div id="controls">
+    <button id="first">First</button>
+    <button id="prev" aria-label="Previous value">−</button>
+    <input type="range" min="1" id="column" aria-label="Number of values processed">
+    <button id="next" aria-label="Next value">+</button>
+    <button id="last">Last</button>
+  </div>
+  <p class="terms">Value <span id="value"></span> from payload byte <b id="offset"></b>. Reduce products and sums modulo <b id="modulus"></b>.</p>
+  <table aria-label="Four coordinates of the selected column">
+    <thead><tr><th>Coordinate</th><th>Weight</th><th>Reduced product</th><th>Previous sum</th><th>New sum</th></tr></thead>
+    <tbody id="terms"></tbody>
+  </table>
+  <div class="out" aria-live="polite">
+    <div class="kicker" id="state"></div>
+    <code id="result"></code>
+    <p id="match"></p>
+  </div>
+  <details>
+    <summary>Read the 38-byte arithmetic program</summary>
+    <p>Four running sums occupy registers 3 through 6. Registers 7 through 10 hold the weight, and register 11 holds the proof value. Each pair of gates multiplies, then adds the product to its sum.</p>
+    <pre id="gateBytes"></pre>
+    <p>Stwo and SP1 use the same eight gates here. The four modulus bytes differ. Other verifier operations still need their own definitions.</p>
+  </details>
+</section>
+<footer class="note">
+  <p>Rust executed both complete redeem scripts for each case. This page replays one calculation in JavaScript with exact integers. It checks a direct weighted sum against the encoded gates at each column and the final bytes against the Rust trace.</p>
+  <p>The replay covers one point in a full Stwo verifier and one SP1 section. The lab counts vector ticks separately from the host budget. This page cannot verify a proof or establish consensus equivalence.</p>
+</footer>
+</main>
+<script type="application/json" id="stwoTrace">
+{"block":"ffffff7f02040104000802070b00030c02080b00040e02090b000510020a0b0006120d0f1113","output":"3f8a8d2b8463c37122e3073d4fd6ac50","values":"459b81677bbdfa13cdafef20f6e6cd77ce8db7189d4a73768ac0ef3385d22f3c3885ae2a7e7ca5305f724d446b3b86643d3ea66e74b8a20cdac8362a6a28e62741eb3b455b4cd1560669653a1a6380148ec0272a5836ca5e9687005afb2d402fe987f06b064677308251c7431cadbd1cf39d53046f74ea4deead8627a7ad7806cdc3d41dc160f35ff7fe69701d3e23157f572b39304ba247e1b74333788e5122bf7744607549783e188b6d0859cb8427836c1f1557e6b7567d52b674fada3173a165397e463d197153d9906114f6df0e34a2502c54ab2b282e258c76b4404a50c2b37567ebbf315529c2c16e25269c7ba9d8c15f19181d0b0537f40e5000a947b7e2af0503da20002921df42cf757d0a8447d84032b0282c6f6d8b56fcc725362e6b15058685b42e260936262b0f34564c22c63b0006fd537431a25ddd7dae02feb9644ec4b59d70d5aeae37633296214d1a8b5694255b59f543121579927e0be16c2e0b33dd5b329aff8966283bce639d7daa56bf937d7233f1f91cb54d590bb97af97dedaa2e3fed4cdc5bb3afee5779fc207f0cfe524bb833b27152297138f659d30db166962d997cd91268af792a5213ca1631db031aadabc3203c5b9a4082a81129a106fa7058c4d91593068f2b064e4314f731681ae0d5d86c0780da641afd7c34b58b5542d983390798b4d254718ed22bb443d83e8d8d1a4da983fd2b0e44535fcebad25ae531bd548307175df5ac9c2858d18b2edeaff7172ec068338c43ee2af749dd16202d7e39dc5cb61a0ba5751aa6b85106abb01f3df972d3270721710e22414707015ce137c789ea062d392911dd31b75e9164f809b65fb313","weights":"4fae325ee698561468fe6e212f4da7555d134e2b77b4e66ff111a4340d2f04298200dc1f2f84f01118c5ea2e99d5ff17d0e74f481fbcd675986dd0334b0c922805461f45c41d0a1d180e79441e212d0b22fa54107fcce01ac56cb71c9ad039436b24f2268e153068f761152756cbce6db4a64e23ab63702804c351014095ec02759e7125910f5c72d37d31018b6e172603362d74c8a43716fe059d1cf8f9a218377f9414e7a3df10b878687592d37b048f70ca2a4ecb1c2b96a7e3675368ed601a62eb5678f23b7cca05085492b7cd5f84609c0c375d787954b9bc05f106e139ea94bd68f828f46ee03f261a69b24509a21ded399be1604a9c428f2e23e58477fd5e6d5b87fb1942dd82181f9bffb815d6b5a90ec2ceb202136d611a57300a23484adb6efe96be50d1802f71236f3126fea9cb6bd23941484c45c71744f6e93e7791b734aec9712ed2ee077d05a7985664e2ff0afbc8ed240a06f0515a69b524d597d9685481140fc1ef952e52a1a168c66a633804803f2103def32b02570f702e2f1c52286d29674db10e43d5f91a2873daf521b3e7ee047eb9b53d919f943dac696c62db1f5c4ce0aad322309af132291da45ac686477ba001a11e5b45461aac290a62ff3e47599e03926dfa81cc17b4a0382b27683d55075a265091ea5a335adad72adb9c74263e9ba21fa0f85840e8251a713b16c02b78000656b974ed6bd1cbb3113144e83b13dbcf34c2f18a72af899055e7face5b85af4016e92e4d34974ad44164c521763ac1e72706ca750acfca8f2fae388e7f235cca56bda9a13cba5eb90b855a917bbb102f30b7d82b67bbb83607b2ec164ce56a27531e713824d122f23ff2d1354117f7f107a1d8b2446f033a308da0a57eb6b5706bf909fe55bd7ac171eee61d1af8bb96780dddcd7ed8be5765f55c3f1db2295b04597e4a47506b0e002b7c9e072e67943b2aeafe100096e552bfa90a00bb650527f4c5c06dbc738a0e6fc5ea4d987b832ba7067c0c6046bd6949d9cf5ae0a40210831d4a58362d3707a41f1508213fdc4a6478211d4938820d441ecb3ea4c8f908ef87f571d4718537845357477979126b45ca2d39fade7d4b0eb9df68bc15ea4cf6515b2818219d249a63857d59683655b4684e2dc76ab244cdb76f100fcf9815253dd26afc67772247de3b66f512b12b5ca79664896b0b2faefa1025836c876c68ba0846eb44a765b2ddb07e11f1c45f1c2b45092275286bed13f574d335382b4f845b156990f93f8a9a5035c3d73a025d4fe6207c5ae61877f0a91883d5fd49677dab0631f6755b9bd78a090a8b6e1f327448026f6b0a24b7aad14067679e138a6fb855fb40192a3b26ee5878d227113038005ea28e792c81388e313d03ca412530097078448020882e0e75829ae554d948a646f5330d56ee047d46a20060575803e3322bd78062b6b24751a75e3a15bf63063b5ff6ad700e79c514feacfc3b1ba9d874f3968657b38a2222bcd2003cf0ccdb0068186030cb9c294216b4564acdb3a7686a6e382c41ce387096630f1ebc31a74904490063aaa303356ee6e40246d6000d9bc320598fd2e873b8350e1c216c9b4424c2b00d47f1160e85a50b15f26fb71a076d2a351aead356d63d0f73ebaa9514c1c735118e92fe5caee5081ae008f12b9657f5053faa93529bdedf58f142012baae4ee6c14fb1d669762277c8c7b314d86edcf3d9524e822f2b5e9278bb20f3b809bc74c83ef457d1cafcb6de70fdc7ecd6b9626bafa13297c44ed56f75b0e6c510e803279708a6fd9286e260208804de8a36974ec169c7bde7ecf4f95393b74975d4c311ef1bb648a98207c9b7a3809c90acb30983d0f0beace8008b1fc045b31c42a1bb691d35986fa8561cd29873d832abf6d058bc1730568b55ec27c17377d7b094597143b245f5bfb4ece9e7055b634a627a8c64a6bc367d02120ed952890388c772bbd6606e9a3e2309a887f3f4664196444f5d34864342a446cdba96ea937664a46db1e74e9fc32268e55b2520419ec2eb0a8ee446ccebf43e160b4651a77a30140362462c9cbd4521ae9fe0b77ba8f36bd3a360870962a1768dee71bd8714b4837f9e759e2736172ffef0d29e6bec94fb479ff130249165e2c24b0382fb1977f73c2e06907544c38ea247d773394a929a908852b72324b75c5a664641c6fb272c07a950d1e45e23b789a7407362a8416b570996b702e83007553880b49c5af4bcdc337642d750a752bcbf4455a9e846b4c50a1591a811c08dfd12f1f17004e08427aef7ef6a79955e12072236d16f5648cd3393f7f0fd94bca44ae6cf2d1033e83672361c691277207d4bd3598cc2f6d0cc812166842a316747111156817eb2c5e07007269465748ca8d352b17df48102e4c7a2bfa565d1b6e82493b3cf7e66d643cbb7f1b12fc425ab2fa68580df64a0924ee4df21f6479af747220ceaa7535b5d0cf411b017144d7d1bb26589fe4363f348c2af798ff570d3d70058a59e3101d5a33259dac6e25e0ad505c20ae8638fcb8d208abeb9d2fb06b8f700ab17b49d55758654a3b8c249c9ae10b4586fa210757f54e44b2586a500dd07b6945037d4ca9540d5f3bf9250654c5305e273a608396795c5543aa23678f1e5d47cce7223d7396542a48a67a52ec4b007b60b421c551cb2570dcc95b4e330c61bf18bc06625abf7a4d52b90d92cee161797a4b1fb3a58b6ea474773583687c2650d5a95c0c2ba534fac7f53f779cef730d2cfd3baf9db96910f2e831b837c43352368c1fdeecda3f09cc510069ef0d3f4f84431f7add31426711d871b1a92306112ea65739fd2e1129a2bc2a8eb82b62007f7d68904cd37893110a579e8b5705a51f0a1f046a662892b5e3687beb8809ec0f05616daac91369c0fb3222ab6d43752f0017e03bb02e0c8b1f0354b6191673e2800bc4fd962b5bd9e06e00126d7556be7117b237543bf07f5c0287e03611e5faf437453043655e057f4c4a0d0e4c35719145acb1d371114d362a90f0a63bc0ca5c3ef75d102c9af91941f787ec49c9b3f26b199d6f4e8535e57cca4ace3e973d003366ee510dab470a32cb0b9250c5de9b62c4eeae1523729a46871e405932e7c86530e35a0f8ca3611c4367432531a2a62267c15a5e54fa360e975b8f0eb1f68024f52a460f9bcad27b9c741e1f6e23640bf147e67ba1de88059b0187404cb0df1bddd8910046767a08fd135351af4d8410bc8c5d7f2fae4300de221a0a23b7384243253f25a72248624bde8d17558d9d00424e6b4289c2f07799c8ba02b9ec181cb357816f4fe0e73c2f77a15cfde45667e8dc545649458028a8343c33524c6210a8e8c5329036c500e57e2b402387e27b840fbc3454d94b02ccd0e71c7af9c50a7dd6c1502925ef040098c31f44e5701f8dd8221af4b955300a1ba414"}
+</script>
+<script type="application/json" id="sp1Trace">
+{"block":"0100007f02040104000802070b00030c02080b00040e02090b000510020a0b0006120d0f1113","output":"6284dc16917cfb7363658f5fc5df8e07","values":"5b1b5f6f2d4e0041c38cf007db947473063cf97823c0b251df5783570c4882277003b945a5bed744981e8d5f4d7579724993a472656ed2276e40a255a15fb237f56e8c2232e1853760b5fe64868d476872949e2bdcd0f1659902e33a3931354d6fd58669f038ad3376eb7b2436139127889edf2fddd7a64a657d15062c002535cc53fd60a6d1b670f0bec27400da7b5eba364d2f36166d1d232a9024743b4e10b950ad1a2d96dd52d1232908f18cc946ce839c41ced3ad7477fe5a4556f7d62cb790cf6f750e0f44a4e1e1656640fa2e78e5574bdb0d9e51f33b95490288ad05d03bdb5fede5b04d49a610652c70b61511a63026f304fb11ce976f5f7398de1c67a9ed015d921309a6ec3b45c06f464e70a1e65fa2dac371b487cf02cc2b4a23da49a43358265666e91be735a8bb3a1ec35d2a369dc3c96dd708010ca390cb25ab7c2a205eb4a30503c9da3e3d805c6c343cfd6b5a754b25","weights":"12c6b86d3acec146c01cbe59270e5e3a697280559ff6214a358e9742e9c5c45790029f3943ad1154f0499a4c5d8b1f04ec11557e61d77a1ac09a7d010f48ae55defe620323df7b73a98009745a85b21957b350392d44e86c4bf6ac5af6fd8b1285f6ba32c8968b35986e795fa921fc187343c117d5231d0f431eaa329ef0350c91cfdd247f00fe1ff555ab73822fd62f5b117b2c23a6a5760af2f3780a2afa109cbb9a074ef9cd0bc890f564c78f960c79e5c97619187a52f9870230efb53c69fa496c4f87db7b3c798ad32847011a39653b6332903580650b2e0913687bd53490add85d5290ef14575ae254ced983250a742023b895e204ee76ee702c1dd037cf9b224aef4bc91f7028ed11803368605b09bd482698a2255ea4342963261f2d58d10267e482ed09900c32212bbd5c6f466e84026a6573250105593311e82e2e77027e28e62ccb2f1a88250b90da78386aa92d0824ef6b2839182b6db710b41a01d4b1756809ab736a0690235ff9a0179bba0726e038280c4cb32c46d8e89120124e3e402b4b816f8ab61160690d382dc33093065dde636ab3642d6231dd5b75672dab4b24ad98788b1ae778ece0600b42d6355cbd3b5001284c0206f36dec4ef6424d2299672f300a011e48f9bc2930f4bd7a7cedecbd59f145fa4e9a417e7673d2e963cb24ab291c24cc46cf27d4721487d76e6ae06a0d3b30187a3dc56b78ad6e802b20d45563b77095744aafcd040fc4632cebf7f41bb171e96b18e0980bf12d4f1d5698661c9ab60603f97b0c526689457a180d9451d8897b38aa83de0ad146c87cae3ef114c3ceb26265bfef4fe50bc97dddb2141290737f09435df954f87c6c34e1b3035f0a5bea4f8c01883fe0f26d5c3f960163657344114cdc4340db0b6c3078259371e72def4b0f60a547d1f888317a7283164c5a3f4265ab4474ef9ef437aa81f57a934a455fe3ea3f342a0c3017f276482f80d593056d921a3852f5784b63a9ea497bf3ce6ce0c15f32aa6869080ea5d10d1e9a3960ad671e7835cf845eee4d0254df3939271d542c7abc8cbe16a6ca150a7aee6224c0344c40e5d4db6b4d8dbd7a5ed6064d0102e42dfb4e877b3f863c1b78d17c334efcec7774743018d87666660bc7bc7261c0c24a1325d24ce6ce8348228b4e48cd20ec762641d53fdbd8945eb36e3c7acaf1322037d17175ae4c3d58d346a13e12b926507c6d6664ae2e2e2244478b4a2314384e508d3939c574d730725c7b6d57a660311be3e13d0b679a2ae1772932710f4a0768b29b48e265875002015213364aee1d8ee46d05fbce9d3bbd7db46fac1407219b776a72565eab4b35ef99376c5c0649467f3f46b73a525166b56b3ab29a4f22c552fb3189319f23b228c616b7f24d5a87a55d4235ef665af570a16f6579854d967951690801411bca6fb24d3fe94d4fe08aae1bc0cd8279f987eb06cdb4b4124de57e3d02d8b81481c56256cf32a0268cff203152136b525207dc64252f036a70057744946c675881a8bb7d9d1ce029f5317d76810df53a03d9ad11b1e1281e0f34e10bb3a941292130e4324b262276dffebb540258530fb9f9625a43c848006c8aa730c445914f868f9a50837e685d6fa621069a50882c438e572f0ce6884ac12ce44c390a25071931fa435c4f907ef461a504872dbb3af805bb1fc8551b1ad5b3785774f8a706e0f802149d886b712907c64bd0279a5c2d4fe1107fddf623eab14c34bf320203fa2d5a4d7369f961de297d49c004737e56ab6e59c5335d6011012f5a38e950367393eb0f61b88255a1318638c134a9271ca80f01ed17436a7fb34d01858f9010abe1ee6c58342967988641568d1a0b0c6244fa069f67a21e0a05bc406f6cfb5fa3151c285b2c1e78613a3d454fbc795d187dbb3c31a393633b216b6769fea32647b3b12b12d2de1a"}
+</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const show = (id, text) => { byId(id).textContent = text; };
+const bytes = hex => Uint8Array.from(hex.match(/../g), x => parseInt(x,16));
+const words = hex => {
+  const data = new DataView(bytes(hex).buffer);
+  return Array.from({length:data.byteLength/4}, (_, i) => BigInt(data.getUint32(i*4,true)));
+};
+const byteGroups = hex => hex.match(/../g).join(" ");
+function encode(state){
+  const data = new DataView(new ArrayBuffer(16));
+  state.forEach((n, i) => data.setUint32(i*4, Number(n), true));
+  return Array.from(new Uint8Array(data.buffer), x=>x.toString(16).padStart(2,"0")).join("");
+}
+const fmt = n => n.toLocaleString("en-US");
+function check(ok){
+  if(!ok){
+    byId("failure").hidden=false;
+    byId("work").hidden=true;
+    throw new Error("Captured operands, gates or results disagree");
+  }
+}
+// Only the two captured 4-by-1 arithmetic blocks are supported by this display.
+function replay(id) {
+  const data = JSON.parse(byId(id+"Trace").textContent);
+  const block = bytes(data.block), weights = words(data.weights), values = words(data.values);
+  const prime = words(data.block.slice(0,8))[0];
+  check(block.length===38 && data.block.slice(8,20)==="020401040008");
+  check(weights.length===4*values.length && values.length===(id==="stwo"?152:86));
+  let state = [0n,0n,0n,0n];
+  const steps = values.map((value, index)=>{
+    const weight = weights.slice(4*index,4*index+4);
+    const product = weight.map(x => x*value%prime);
+    const sums = state.map((s,i) => (s+product[i])%prime);
+    const reg=[0n,1n,0n,...state,...weight,value];
+    for(let j=10;j<34;j+=3){
+      const tag=block[j], a=reg[block[j+1]], b=reg[block[j+2]];
+      check((tag===0 || tag===2) && a!==undefined && b!==undefined);
+      reg.push((tag===0?a+b:a*b)%prime);
+    }
+    check(sums.every((s,i)=>s===reg[block[34+i]]));
+    const step={value,weight,product,before:state,after:sums};
+    state=sums;
+    return step;
+  });
+  check(encode(state)===data.output);
+  return {steps,prime,block:data.block};
+}
+const traces={stwo:replay("stwo"),sp1:replay("sp1")};
+check(traces.stwo.block.slice(8)===traces.sp1.block.slice(8));
+const scripts={
+  stwo:{
+    intro:"In Stwo’s first query, both scripts use 152 weights already on the stack and 608 bytes from the proof. Each leaves the same 16 bytes for OpFieldAdd.",
+    labels:["Hardcoded · byte 28,134","Hybrid · byte 28,524"],
+    left:"39 OpPick\n43536 44144 OpTxPayloadSubstr\n152 1 OpFieldDot",
+    right:"OpData15 <region> OpRegion\n  read payload[43536..44144]\n  block 1, depth 39, 152 columns, 1 row",
+    wire:["0127790310aa000370ac00b802980051e1","0f00010190d402e00491a70098010101ec"],
+    notes:["OpPick copies the weights. OpFieldDot multiplies each weight by one value and sums the products.","OpDefinePlans installed block 1 earlier. The region reads the weights directly at depth 39 and exports one result."],
+    context:"These are two 17-byte excerpts. The full redeem scripts use 64,617 and 62,938 bytes respectively, including the hybrid program definitions.",
+    offset:43536, ticks:5504
+  },
+  sp1:{
+    intro:"This is the complete SP1 batching check. It combines 86 values and compares the result with a 16-byte claim. The rest of the SP1 verifier is outside this example.",
+    labels:["Hardcoded · 58 bytes","Hybrid · 99 bytes"],
+    left:"P T OpFieldDefine\n0 1376 OpTxPayloadSubstr\n1376 1720 OpTxPayloadSubstr\n86 1 OpFieldDot\n1720 1736 OpTxPayloadSubstr\nOpEqualVerify\nOpTrue",
+    right:"D OpDefinePlans\nP T OpFieldDefine\nR OpRegion\n  read weights and values\n  block 0, 86 columns, 1 row\n  read claim, export both\nOpEqualVerify OpTrue",
+    wire:["040100007f1a0203000000000000000200000000010000000000000000000000e000026005b802600502b806b8015651e102b80602c806b88851","260100007f02040104000802070b00030c02080b00040e02090b000510020a0b0006120d0f1113eb040100007f1a0203000000000000000200000000010000000000000000000000e01600020100e00a01e00ad802d00001560101b80d100203ec8851"],
+    notes:["P and T are the modulus and field description. The weights occupy bytes 0 through 1,375. The claim begins at 1,720.","D encodes the 38-byte program. R is a 22-byte region. Both scripts check the same two stack values, then push true."],
+    context:"Both scripts read the same 1,736-byte payload. Select Script bytes to see every constant and instruction.",
+    offset:1376, ticks:3128
+  }
+};
+const column=byId("column");
+let current;
+function move(to){
+  column.value=to;
+  const n=Number(column.value), step=current.steps[n-1], total=current.steps.length;
+  show("counter",n+" of "+total);
+  show("value",fmt(step.value));
+  show("offset",fmt(current.offset+(n-1)*4));
+  byId("first").disabled=byId("prev").disabled=n===1;
+  byId("last").disabled=byId("next").disabled=n===total;
+  byId("terms").replaceChildren();
+  for(let k=0;k<4;k++){
+    const tr=document.createElement("tr");
+    const items=["Word "+(k+1),step.weight[k],step.product[k],step.before[k],step.after[k]];
+    items.forEach((v,i)=>{
+      const cell=document.createElement("td");
+      cell.dataset.label=document.querySelectorAll("th")[i].textContent;
+      cell.textContent=i===0?v:fmt(v);
+      tr.append(cell);
+    });
+    byId("terms").append(tr);
+  }
+  show("state", n===total?"Final result · little-endian bytes":"After "+n+" of "+total+" values · intermediate state");
+  show("result",byteGroups(encode(step.after)));
+  show("match",n===total ?
+    "Matches the Rust result. The complete call costs "+fmt(current.ticks)+" vector ticks." :
+    "The direct sum and the eight gates agree here. Choose Last to see the Rust result.");
+}
+function renderCode(){
+  const raw=document.querySelector('input[name=format]:checked').value==="bytes";
+  show("original",raw?byteGroups(current.wire[0]):current.left);
+  show("hybrid",raw?byteGroups(current.wire[1]):current.right);
+}
+function select(){
+  const id=document.querySelector('input[name=proof]:checked').value;
+  current={...scripts[id],...traces[id]};
+  show("intro",current.intro);
+  show("leftLabel",current.labels[0]); show("rightLabel",current.labels[1]);
+  show("leftNote",current.notes[0]); show("rightNote",current.notes[1]);
+  show("context",current.context); show("modulus",fmt(current.prime));
+  const b=current.block;
+  let lines=[byteGroups(b.slice(0,20))+"    header"];
+  for(let i=0;i<4;i++){
+    const j=20+12*i;
+    lines.push(byteGroups(b.slice(j,j+12))+"   sum "+(i+1)+" += weight "+(i+1)+" × value");
+  }
+  lines.push(byteGroups(b.slice(68))+"   next state");
+  show("gateBytes",lines.join("\n"));
+  column.max=current.steps.length;
+  renderCode();
+  move(column.max);
+}
+document.querySelectorAll('input[name=proof]').forEach(el=>el.onchange=select);
+document.querySelectorAll('input[name=format]').forEach(el=>el.onchange=renderCode);
+column.oninput=()=>move(column.value);
+byId("first").onclick=()=>move(1);
+byId("last").onclick=()=>move(column.max);
+byId("prev").onclick=()=>move(Number(column.value)-1);
+byId("next").onclick=()=>move(Number(column.value)+1);
+select();
+</script>
+</body>
+</html>

@@ -4,6 +4,8 @@
 
 The lab already executes those scripts on a [modified research fork](../current/README.md#source-and-license-notes). [The run script](../current/run.sh#L10-L16) prepares that fork with two measurement patches. The [installer](../current/lab/engine.py) then applies [host.patch](../current/lab/host.patch). This patch expects the field and hash code to exist, adds historical experiments and declares a benchmark feature. **It cannot be applied directly to the release as an activation patch.**
 
+[Read the hardcoded and hybrid scripts side by side](scripts/README.md) to see exactly which input bytes, arithmetic and hash checks the following port must reproduce.
+
 ## 1. Build the authoring tools outside Kaspa
 
 A verifier author starts with the rules for checking a proof, including which public inputs the proof must bind. The author fixes a byte layout for the payload. The application must encode the same layout when it submits the proof.

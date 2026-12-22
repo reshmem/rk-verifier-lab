@@ -24,6 +24,8 @@ A proof-system developer wants to use a new formula. With the hybrid, they can p
 
 ### What the Stwo scripts actually use
 
+[Compare the complete verifier scripts](scripts/README.md). The walkthrough follows the same 608 bytes through a weighted sum and the later Merkle check. It also shows both complete SP1 batching scripts.
+
 The following counts come from parsing the [original](../current/lab/fixtures/stwo-15-0.bin) and [hybrid](../current/reference/stwo-15-v2.bin) Stwo 15 scripts. The [Rust test](../current/lab/src/conformance.rs) decodes each instruction so bytes inside pushed data never count as opcodes.
 
 | Top-level instructions in Stwo 15 | Ross | Hybrid | Where the work goes |

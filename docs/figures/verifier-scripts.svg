@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="546" viewBox="0 0 1040 546" role="img" aria-labelledby="title desc">
+<title id="title">Stwo query one, two ways to compute the same weighted sum</title>
+<desc id="desc">Both scripts use 152 values from the proof and 152 weights from stack depth 39. The hardcoded script invokes OpFieldDot. The hybrid script invokes OpRegion with arithmetic block 1 installed by OpDefinePlans. Each fragment consumes 17 bytes and 5,504 vector ticks and leaves the same 16 bytes for OpFieldAdd. The hybrid dictionary is paid for separately.</desc>
+<defs>
+  <marker id="tip" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L7 4 0 8Z" fill="#49647e"/></marker>
+  <style>
+    text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152f4b}
+    .section{font-size:15px;font-weight:bold;letter-spacing:1.5px}
+    .h{font-size:25px;font-weight:bold}
+    .code{font-family:Menlo,Consolas,monospace;font-size:19px}
+    .bold{font-weight:bold}
+    .navy{fill:#234f83}
+    .green{fill:#0b6959}
+    .rule{stroke:#49647e;stroke-width:2.2;marker-end:url(#tip);fill:none}
+    .small{font-size:17px;fill:#40596f}
+  </style>
+</defs>
+<rect width="1040" height="546" rx="20" fill="#f1f5f9"/>
+<text x="32" y="39" class="section">STWO  /  15 QUERIES  /  QUERY 1</text>
+<text x="32" y="78" style="font-size:32px;font-weight:bold">Where does the weighted sum live?</text>
+<text x="32" y="111">Both scripts use 152 proof values from the payload and 152 weights from stack depth 39.</text>
+<rect x="28" y="139" width="480" height="236" rx="14" fill="white" stroke="#aabed5"/>
+<rect x="532" y="139" width="480" height="236" rx="14" fill="white" stroke="#81b3a9"/>
+<g transform="translate(52 172)">
+  <text class="section navy">HARDCODED  /  SCRIPT BYTE 28,134</text>
+  <text y="37" class="h">Kaspa defines the calculation</text>
+  <rect x="-4" y="58" width="440" height="111" rx="8" fill="#edf3fb"/>
+  <text x="10" y="87" class="code">39 OpPick</text>
+  <text x="10" y="119" class="code">43536 44144 OpTxPayloadSubstr</text>
+  <text x="10" y="151" class="code navy bold">152 1 OpFieldDot</text>
+  <text y="191" class="small">OpFieldDot sums the products in Rust.</text>
+</g>
+<g transform="translate(556 172)">
+  <text class="section green">HYBRID  /  SCRIPT BYTE 28,524</text>
+  <text y="37" class="h">The script defines the calculation</text>
+  <rect x="-4" y="58" width="440" height="111" rx="8" fill="#e3f5ef"/>
+  <text x="10" y="87" class="code green bold">OpData15 &lt;region&gt; OpRegion</text>
+  <text x="10" y="119" class="code">  read payload[43536..44144]</text>
+  <text x="10" y="151" class="code">  call block 1 over 152 pairs</text>
+  <text y="191" class="small">Block 1 repeats   sum ← sum + weight × value.</text>
+</g>
+<path d="M268 375V408" class="rule"/>
+<path d="M772 375V408" class="rule"/>
+<rect x="28" y="414" width="984" height="101" rx="13" fill="#193e60"/>
+<text x="520" y="444" text-anchor="middle" style="fill:#e2eef8;font-size:18px">Each 17-byte fragment spends 5,504 vector ticks and leaves these bytes for OpFieldAdd</text>
+<text x="520" y="486" text-anchor="middle" class="code bold" style="fill:white;font-size:24px">3f 8a 8d 2b 84 63 c3 71 22 e3 07 3d 4f d6 ac 50</text>
+</svg>

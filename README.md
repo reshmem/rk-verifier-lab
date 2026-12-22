@@ -1,14 +1,69 @@
 # Kaspa verifier lab
 
-**The proposal adds nine opcodes to Kaspa Script to execute the three archived hybrid Stwo scripts unchanged.** Two opcodes run programmable arithmetic. Five handle individual field operations. Two handle hashing.
+**With the hybrid, an author can change the formula inside a loop without adding a Kaspa opcode.** The hardcoded Stwo script calls `OpFieldDot`. The hybrid Stwo script supplies the multiply-and-add steps and tells Kaspa how many times to repeat them.
 
-Take [one 46-byte script](#4-follow-one-transaction). The spender supplies 4. The script tells Kaspa to multiply it by 7 and check that the result is 28. The author wrote the multiplication rule. Kaspa knows how to run any program that uses the allowed operations and fits the limits.
+In this Rust lab, both scripts check the same [134,256-byte proof payload](current/lab/fixtures/stwo-15-0.dat). Both pass. Flipping one bit in a sibling hash makes both fail.
 
-That is the **hybrid** design. Kaspa Script controls verification. Small arithmetic programs inside the script handle repeated calculations. An author can change a supported formula by publishing a new script.
+[Read the hardcoded script](docs/scripts/stwo-15-hardcoded.asm#L4222-L4225) · [Read the hybrid script](docs/scripts/stwo-15-hybrid.asm#L3300-L3301) · [See the Rust test](current/lab/src/conformance.rs#L1105-L1197) · [See both SP1 scripts](docs/scripts/README.md#sp1-batching)
 
-**The author encodes the script offline. Kaspa runs it in Rust.** A validator can check these scripts without the author's compiler, prover or zkVM.
+## One Stwo proof, two verifier scripts
 
-We measured scripts for the Stwo proof system. [Kaspa v2.3.0](https://github.com/kaspanet/rusty-kaspa/blob/v2.3.0/crypto/txscript/src/opcodes/mod.rs#L1508-L1526) treats the nine byte values as unknown opcodes. Adoption requires a consensus upgrade. No deployment is approved.
+In the first of 15 queries, the verifier reads 152 values from one leaf of a Merkle tree. It multiplies each value by a weight and adds the products together. The next instruction, `OpFieldAdd`, consumes the result.
+
+![Stwo's first query. OpFieldDot and a call to block 1 inside OpRegion return the same 16 bytes for 5,504 vector ticks.](docs/figures/verifier-scripts.svg)
+
+These are the **exact 17 bytes** for that calculation in each redeem script. The hybrid also installs its eight arithmetic programs once at the start of the script.
+
+```text
+Hardcoded   01 27 79 03 10 aa 00 03 70 ac 00 b8 02 98 00 51 e1
+Hybrid      0f 00 01 01 90 d4 02 e0 04 91 a7 00 98 01 01 01 ec
+```
+
+| What changes | Hardcoded opcodes in Ross’s fork | Proposed hybrid |
+|---|---|---|
+| Where the formula lives | Kaspa’s Rust implementation of `OpFieldDot` | The script’s block 1, installed by `OpDefinePlans` |
+| How the script runs it | `152 1 OpFieldDot` | `OpRegion` calls block 1 for 152 columns and one row |
+| How the author changes it | Compose other Script operations or propose a new native instruction | Change the gates in the block and publish a new script, within the existing limits |
+| Extra opcodes used by these Stwo scripts | **10** = seven shared + `OpFieldDot`, `OpFieldBitProduct`, `OpGather` | **9** = seven shared + `OpDefinePlans`, `OpRegion` |
+
+**Why hybrid?** Kaspa Script still checks the proof’s hashes, field operations and final assertions. Small programs inside the script handle repeated arithmetic. In Stwo 15, 157 regions run 577 dot products, 729 selected products and 179 indexed reads. The script can reuse a result directly in the next calculation.
+
+[Follow the real scripts through the arithmetic and Merkle check](docs/scripts/README.md) or [download the interactive walkthrough](docs/scripts/compare.html) to step through the actual inputs.
+
+### Both scripts for the SP1 batching check
+
+This complete section of the SP1 verifier combines 86 values, then compares the sum with a claim from the proof. Both scripts use `P` and `T` for the same field settings. `D` holds one program and `R` tells it which bytes to read.
+
+```text
+Hardcoded · 58 bytes                    Hybrid · 99 bytes
+                                         D OpDefinePlans
+P T OpFieldDefine                        P T OpFieldDefine
+0 1376 OpTxPayloadSubstr                 R OpRegion
+1376 1720 OpTxPayloadSubstr
+86 1 OpFieldDot
+1720 1736 OpTxPayloadSubstr
+OpEqualVerify                            OpEqualVerify
+OpTrue                                   OpTrue
+```
+
+[Hardcoded script with every literal](docs/scripts/sp1-Tower-batch-hardcoded.asm) · [Hybrid script with every literal](docs/scripts/sp1-Tower-batch-hybrid.asm) · [Rust test](current/lab/src/conformance.rs#L1199-L1228)
+
+`R` reads the weights, values and claim. It exports the computed sum and the claim for `OpEqualVerify`. **SP1 and Stwo use the same eight gates for this sum.** Only the modulus differs in the [38-byte program](docs/scripts/README.md#open-block-1).
+
+### What does that cost?
+
+| Metric | Hardcoded | Hybrid |
+|---|---:|---:|
+| Stwo 15 full verifier, script bytes | 64,617 | 62,938 |
+| Stwo 15 median time | 2.447 ms | 2.026 ms |
+| SP1 batching section, script bytes | 58 | 99 |
+| SP1 batching median time | 2.500 µs | 4.583 µs |
+
+Stwo used **17.2% less time** with the hybrid. It reuses eight programs across 1,306 calls. SP1 batching installs one program for one call and took **83.3% longer**. Payload sizes are unchanged at 134,256 bytes for Stwo and 1,736 for this SP1 section.
+
+These are [medians from one run](docs/results/refactor.csv) of 101 repetitions per case on macOS ARM64, virtual Apple M3 Max, Rust 1.95.0 release. Both paths use host fusion. The hybrid also enables automatic recognition. [See the measurements without recognition and the heap costs](docs/scripts/README.md#execution-cost). Neither optimization changes the scripts or requires an opcode.
+
+**Adoption is a proposal.** [Kaspa v2.3.0](https://github.com/kaspanet/rusty-kaspa/blob/v2.3.0/crypto/txscript/src/opcodes/mod.rs#L1508-L1526) treats the experimental byte values as unknown. Executing the three archived hybrid Stwo scripts unchanged requires nine additional instructions and a consensus upgrade. The author encodes the script offline. Kaspa runs it in Rust without the author’s compiler, prover or zkVM.
 
 ## 1. Which opcodes would we add?
 
@@ -56,6 +111,8 @@ Authors can write the bytes directly. There is no required source language, Cair
 
 ## 4. Follow one transaction
 
+For a minimal example of how a previous output commits to a verifier, strip the proof down to one arithmetic rule.
+
 The [executable Rust example](current/lab/src/conformance.rs#L774-L823) builds a 46-byte script. The payload must encode one unsigned four-byte little-endian integer `x` below 2,147,483,647. The script checks `7 × x = 28` modulo 2,147,483,647. This example only needs `OpDefinePlans` and `OpRegion` in addition to existing Script instructions. The test uses a simulated output. **Anyone can supply 4.** This example checks arithmetic only and has no signature or recipient check.
 
 ![The author builds a script, the output commits to its hash, the spender supplies 4, and Kaspa checks that 4 times 7 equals 28.](docs/figures/adoption.svg)
@@ -83,7 +140,7 @@ bash scripts/benchmark.sh conformance
 python3 scripts/proofs.py
 ```
 
-Look for `payload_verifier_contract`. It prints the 46 script bytes and the results for payloads 4 and 5. Conformance also checks program identities, pinned host tests and fixed fingerprints. Smoke and full run those checks before measuring. For comparable performance data use one matched full run on native x86-64 Linux. Leave CPU pinning unset on macOS.
+Look for `stwo_verifier_scripts_contract` and `sp1_batch_scripts_contract`. They print the results and write [four full script listings](docs/scripts/) to the run’s `lab/results` directory. The smaller `payload_verifier_contract` prints its 46 script bytes. Conformance also checks program identities, pinned host tests and fixed fingerprints. Smoke and full run those checks before measuring. For comparable performance data use one matched full run on native x86-64 Linux. Leave CPU pinning unset on macOS.
 
 ```bash
 bash scripts/benchmark.sh smoke

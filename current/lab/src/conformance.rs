@@ -771,7 +771,7 @@ fn mode_switch_contract() {
     }
 }
 
-// README walkthrough. Build the redeem script once. Use it in transactions
+// Small adoption walkthrough. Build the redeem script once. Use it in transactions
 // with different payloads. The interpreter never sees the author's source.
 #[test]
 fn payload_verifier_contract() {
@@ -1020,4 +1020,209 @@ fn stwo_transaction_size_contract() {
             fits
         );
     }
+}
+
+// Use Kaspa's own parser and opcode names for the downloadable listings.
+// Keep every push, including the entire arithmetic dictionary and each region.
+fn write_script_listing(name: &str, variant: &str, script: &[u8]) {
+    use kaspa_consensus_core::tx::PopulatedTransaction;
+    use std::fmt::Write;
+
+    let mut text = format!(
+        "# {name} / {variant} / {} redeem script bytes\n",
+        script.len()
+    );
+    text.push_str("# Decimal byte offset, then Kaspa instructions. Push data is hexadecimal.\n");
+    let mut offset = 0;
+    let mut new_line = true;
+    for op in parse_script::<PopulatedTransaction, SigHashReusedValuesUnsync>(script) {
+        let op = op.unwrap();
+        let raw = op.serialize();
+        assert_eq!(raw, &script[offset..offset + raw.len()]);
+        if new_line {
+            write!(text, "{offset:05} ").unwrap();
+        }
+        write!(text, " {op}").unwrap();
+        // Group short push arguments with their consumer.
+        new_line = !op.is_push_opcode() || op.len() > 16;
+        if new_line {
+            text.push('\n');
+        }
+        offset += raw.len();
+    }
+    assert_eq!(offset, script.len());
+    if !new_line {
+        text.push('\n');
+    }
+    let dir = env::var("RESULTS").unwrap();
+    fs::write(format!("{dir}/{name}-{variant}.asm"), text).unwrap();
+}
+
+// Capture the operands for the offline walkthrough. Stwo computes its weights
+// during verification. SP1 supplies both operands in the section payload.
+fn write_dot_trace(name: &str, block: &[u8], weights: &[u8], values: &[u8], output: &[u8]) {
+    use faster_hex::hex_string;
+    let trace = serde_json::json!({
+        "block": hex_string(block),
+        "weights": hex_string(weights),
+        "values": hex_string(values),
+        "output": hex_string(output),
+    });
+    let dir = env::var("RESULTS").unwrap();
+    fs::write(format!("{dir}/{name}-dot.json"), trace.to_string()).unwrap();
+}
+
+// The two scripts have distinct commitments and host costs. Check each wire
+// against its own reference before comparing the verdict and vector schedule.
+fn check_verifier_scripts(
+    name: &str,
+    original: &[u8],
+    program: &[u8],
+    payload: &[u8],
+) -> Observation {
+    let hardcoded = compare(original, payload, ORIGINAL, u64::MAX, 1 << 36);
+    let hybrid = compare(program, payload, HYBRID, u64::MAX, 1 << 36);
+    assert_eq!(hardcoded.verdict, Ok(()));
+    assert_eq!(hybrid.verdict, Ok(()));
+    assert_eq!(hardcoded.data, hybrid.data);
+    assert_eq!(hardcoded.data, [vec![1]]);
+    assert_eq!(
+        (hardcoded.ticks, hardcoded.calls, hardcoded.reads),
+        (hybrid.ticks, hybrid.calls, hybrid.reads)
+    );
+    write_script_listing(name, "hardcoded", original);
+    write_script_listing(name, "hybrid", program);
+    println!(
+        "{name} accepted both scripts ({} and {} bytes), {} payload bytes, {} vector ticks",
+        original.len(),
+        program.len(),
+        payload.len(),
+        hybrid.ticks
+    );
+    hybrid
+}
+
+#[test]
+fn stwo_verifier_scripts_contract() {
+    let dir = env::var("FIXTURES").unwrap();
+    let original = fs::read(format!("{dir}/stwo-15-0.bin")).unwrap();
+    let payload = fs::read(format!("{dir}/stwo-15-0.dat")).unwrap();
+    // Rebuild the hybrid script from typed sites in the Stwo generator.
+    let ir = fs::read(format!("{dir}/stwo-15.ir")).unwrap();
+    let (source, dictionary) = regions::source(&ir);
+    let program = regions::compile(&source, &dictionary, &payload, "stwo-15", "reference");
+    let archived = fs::read(format!("{dir}/../../reference/stwo-15-v2.bin")).unwrap();
+    assert!(program == archived, "Stwo 15 script changed");
+    let result = check_verifier_scripts("stwo-15", &original, &program, &payload);
+
+    // First query. Read 152 base-field words at payload offset 43,536.
+    // The weights on the stack each have four coordinates.
+    let mut dot = vec![OpData1, 39, OpPick];
+    push(&mut dot, &[0x10, 0xaa, 0]); // 43,536
+    push(&mut dot, &[0x70, 0xac, 0]); // 44,144
+    dot.extend([OpTxPayloadSubstr, OpData2, 152, 0, Op1, OpFieldDot]);
+    let mut region = vec![];
+    push(
+        &mut region,
+        &[
+            0, 1, // Keep the stack and append one result.
+            1, 0x90, 0xd4, 2, 0xe0, 4, // Buffer 0 = payload[43536..44144].
+            0x91, 0xa7, 0, 0x98, 1, 1, // Block 1, depth 39 and buffer 0, 152 columns, 1 row.
+            1, // Export buffer 1.
+        ],
+    );
+    region.push(OpRegion);
+    let block = &dictionary[126..164];
+    assert_eq!(
+        block,
+        compiler::program(2_147_483_647, true, 4, 1, false, true)
+    );
+
+    // Stop immediately before the common OpFieldAdd to see the result the
+    // rest of the verifier actually consumes. The full checks above still run.
+    let expected = [
+        0x3f, 0x8a, 0x8d, 0x2b, 0x84, 0x63, 0xc3, 0x71, 0x22, 0xe3, 0x07, 0x3d, 0x4f, 0xd6, 0xac,
+        0x50,
+    ];
+    assert_eq!(result.regions[25], [expected]);
+    let mut weights = vec![];
+    for (script, mode, start, fragment) in [
+        (&original, "ross", 28_134, dot),
+        (&program, "reference", 28_524, region),
+    ] {
+        let end = start + fragment.len();
+        assert_eq!(&script[start..end], fragment);
+        assert_eq!(script[end], OpFieldAdd);
+        let (t, entry) = tx(script, &payload);
+        let e = &entry;
+        setup!(vm, t, e);
+        vm.bench_mode(mode, 1 << 36);
+        for op in parse_script::<_, SigHashReusedValuesUnsync>(&script[..start]) {
+            vm.execute_opcode(op.unwrap()).unwrap();
+        }
+        let stack = vm.stacks().dstack;
+        let operand = stack[stack.len() - 1 - 39].as_slice();
+        assert_eq!(operand.len(), 152 * 16);
+        if mode == "ross" {
+            weights.extend_from_slice(operand);
+        } else {
+            assert_eq!(weights, operand);
+        }
+        let before = vm.bench_work().used;
+        for op in parse_script::<_, SigHashReusedValuesUnsync>(&fragment) {
+            vm.execute_opcode(op.unwrap()).unwrap();
+        }
+        let output = vm.stacks().dstack.last().unwrap().to_vec();
+        assert_eq!(output, expected);
+        assert_eq!(vm.bench_work().used - before, 5_504);
+        println!("Stwo 15 {mode} at byte {start}, 5504 vector ticks, {output:02x?}");
+    }
+    write_dot_trace(
+        "stwo-15",
+        block,
+        &weights,
+        &payload[43_536..44_144],
+        &expected,
+    );
+
+    // Later, the same 608 bytes are a Merkle leaf. Both scripts run the
+    // identical hash path. Change one sibling and require rejection.
+    assert_eq!(&original[29_796..29_831], &program[29_993..30_028]);
+    let mut changed = payload;
+    changed[52_656] ^= 1;
+    for (script, modes) in [(&original, ORIGINAL), (&program, HYBRID)] {
+        let rejected = compare(script, &changed, modes, u64::MAX, 1 << 36);
+        assert_eq!(rejected.verdict, Err(TxScriptError::VerifyError));
+    }
+}
+
+#[test]
+fn sp1_batch_scripts_contract() {
+    let dir = env::var("FIXTURES").unwrap();
+    let original = fs::read(format!("{dir}/sp1-Tower-batch-0.bin")).unwrap();
+    let payload = fs::read(format!("{dir}/sp1-Tower-batch-0.dat")).unwrap();
+    let (source, _, _, dictionary) = lower(&original, &payload, false);
+    let program = regions::compile(
+        &source,
+        &dictionary,
+        &payload,
+        "sp1-Tower-batch",
+        "reference",
+    );
+    let archived = fs::read(format!("{dir}/../../reference/sp1-Tower-batch-v2.bin")).unwrap();
+    assert!(program == archived, "SP1 batching script changed");
+    let result = check_verifier_scripts("sp1-Tower-batch", &original, &program, &payload);
+
+    // The region exports the computed value followed by the claimed value.
+    let claim = &payload[1720..1736];
+    assert_eq!(result.regions, [vec![claim, claim]]);
+    assert_eq!(result.ticks, 3_128);
+    write_dot_trace(
+        "sp1-Tower-batch",
+        &dictionary,
+        &payload[..1376],
+        &payload[1376..1720],
+        claim,
+    );
+    println!("SP1 batching result {claim:02x?}");
 }
