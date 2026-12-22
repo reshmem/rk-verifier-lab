@@ -1,9 +1,21 @@
 # Working on the verifier lab
 
-The research question is how little consensus functionality a blockchain needs to support evolving proof systems. Kaspa is the current host. Read DETERMINISM.md first. The latest comparable run is current/Benchmark-v3.md. Earlier reports are historical context.
+The research question is how little consensus functionality a blockchain needs to support evolving proof systems. Kaspa is the current host. Read DETERMINISM.md first. Use current/Benchmark-v3.md for the archived Linux comparison and docs/refactor.md for the later macOS runs. Keep results from different runs separate.
 
 - Work in current/lab/src and the integration scripts. Generated rk, om, pqhf and whir/build directories are disposable. The Rust workspace is assembled from pinned snapshots by the shell scripts.
 - Keep current/reference, history, checks and the supplied proof corpus as baselines. Write new observations separately. Keep the original scripts, fields, proofs and negative checks aligned when benchmarking.
 - Run python3 scripts/verify.py --results-only on the development tree. Run the distribution-wide check on the original import as described in README.md. Use bash scripts/benchmark.sh conformance before measurements, python3 scripts/proofs.py for the Z3 models and bash scripts/benchmark.sh smoke for executable regression checks. Compare matched variants in a single full run for performance. Report time, peak incremental live Rust heap and serialized script bytes separately from payload.
 - Ross is the optimized baseline. Transparent runs identical wire bytes with fused host dispatch. V2 is the generic hybrid. V3 adds automatic recognition and host fusion. Direct is a separate Stwo source frontend. Consult the scope column before comparing variants. RISC Zero keeps a native host. SP1 and leanVM cover sections. Open Magnetar is an independent implementation. WHIR script timings cover captured folds.
 - Treat deterministic consensus behavior as mandatory. Read current/REFERENCE.md and current/CONFORMANCE.md. Keep the reference path independent of plan compilation, recognition and fusion. Compare the same bytes and budgets. A difference blocks the candidate. Keep experimental execution behind lab-bench. Investigate any changed fingerprint before considering an update.
+
+## Explaining the design
+
+- Start with [the hybrid guide](docs/hybrid.md). Explain how the host script works with bounded arithmetic programs even with all fast paths off. Describe the calculation the author supplies, the rules every node must enforce and the local choices a node can make. Prefer a reusable language with modest measured overhead. State which operations and transaction limits constrain a new verifier. Include a case where the trade costs more.
+- Keep the two graphs distinct. Arithmetic gates read earlier registers within one column. A region connects buffers and exports selected results. Show one actual set of inputs, the bytes that change, the result, the charge and a failing budget. Keep the diagrams, offline example and Rust contracts consistent. Render changed SVGs and exercise the controls on narrow and wide screens.
+- Use EIP-6690, Cairo and Simplicity as specific design influences. Link the primary source and identify what differs. In this lab a jet-like routine requires a complete descriptor match. The full program stays on the wire. A native error retries the generic plan on the same debit. A wrong native success escapes fallback and needs an equivalence proof.
+- Distinguish the scalar reference from the optimized generic plan. V3 runs V2 bytes. Host fusion is optional and independent of recognition. A CPU feature, match, elapsed time or cache entry can never change the first error, output bytes, observable state or charges. Report the proof gaps alongside differential results.
+
+## Comparing implementations
+
+- For generic versus forced arithmetic compare `v2`, `auto` and `ross_region` with host fusion off. The control uses a different host instruction. To isolate recognition with fusion on compare `v2_fused` to `v3`. To compare both script designs with fusion on use `transparent` and `v3`. Report the workload, scope, build, platform, units and sample count.
+- Separate redeem script bytes, the signature script including the push prefix, payload bytes and the pinned host's transaction estimate. Use the host mass calculator and parameters for size checks. Passing those checks alone establishes no network eligibility. Never treat a local speedup as a protocol discount.

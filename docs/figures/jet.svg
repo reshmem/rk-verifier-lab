@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="628" viewBox="0 0 1200 628" role="img" aria-labelledby="title desc">
+<title id="title">What the compiled evaluator does when it recognizes a program</title>
+<desc id="desc">After shape checks and a successful debit, a matching descriptor can take a native path. A native error or no match runs the generic plan on the same charge. A wrong native success escapes fallback, which is why equivalence must be proved.</desc>
+<defs>
+<marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#506581"/></marker>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;fill:#152f4b} .label{font-size:16px;font-weight:700;letter-spacing:1.6px}
+.body{font-size:20px} .head{font-size:24px;font-weight:bold} .note{font-size:18px;fill:#4c6480}
+.white{fill:white}.mint{fill:#126860} .edge{stroke:#506581;stroke-width:2.5;fill:none;marker-end:url(#arrow)}
+</style>
+</defs>
+<rect width="1200" height="628" rx="24" fill="#f4f7fa"/>
+<text x="36" y="44" class="label">KASPA VERIFIER LAB   /   04     •     JET-LIKE EXECUTION</text>
+<text x="36" y="92" font-size="37" font-weight="bold">Fallback handles errors. A wrong result can still pass.</text>
+<text x="36" y="133" class="body">At installation the node can match the full block to a template. The script keeps the original gates.</text>
+<rect x="36" y="188" width="305" height="137" rx="14" fill="#152f4b"/>
+<text x="56" y="222" class="label white">AT EACH CALL</text>
+<text x="56" y="262" class="head white">Check shape and cost</text>
+<text x="56" y="298" class="body white">Apply the work limits first.</text>
+<path class="edge" d="M341 255H490"/>
+<text x="416" y="216" class="note" text-anchor="middle">passes and</text>
+<text x="416" y="240" class="note" text-anchor="middle">has a match</text>
+<rect x="498" y="188" width="308" height="137" rx="14" fill="#e2f4ee" stroke="#288779" stroke-width="2"/>
+<text x="519" y="222" class="label mint">OPTIONAL FAST PATH</text>
+<text x="519" y="262" class="head">Try native arithmetic</text>
+<text x="519" y="298" class="body">Dot or BitProduct</text>
+<path class="edge" d="M806 255H933"/>
+<text x="869" y="240" class="note" text-anchor="middle">succeeds</text>
+<rect x="941" y="188" width="223" height="137" rx="14" fill="#fff" stroke="#afc0d1" stroke-width="2"/>
+<text x="960" y="222" class="label">NATIVE OUTPUT</text>
+<text x="960" y="262" class="head">Use the bytes</text>
+<text x="960" y="298" class="body">No second execution</text>
+<path class="edge" d="M176 325V404"/>
+<text x="161" y="369" class="note" text-anchor="end">fails</text>
+<rect x="36" y="412" width="305" height="99" rx="14" fill="#fff" stroke="#afc0d1" stroke-width="2"/>
+<text x="56" y="451" class="head">Stop at the first error</text>
+<text x="56" y="484" class="body">No native call</text>
+<path class="edge" d="M295 325V354Q295 363 304 363H401Q415 363 415 377V451Q415 463 427 463H490"/>
+<text x="380" y="349" class="note">passes without a match</text>
+<path class="edge" d="M651 325V404"/>
+<text x="670" y="369" class="note">returns an error</text>
+<rect x="498" y="412" width="308" height="99" rx="14" fill="#fff" stroke="#afc0d1" stroke-width="2"/>
+<text x="519" y="451" class="head">Run the generic plan</text>
+<text x="519" y="484" class="body">Reuse the original debit.</text>
+<path class="edge" d="M806 463H933"/>
+<text x="869" y="447" class="note" text-anchor="middle">returns</text>
+<rect x="941" y="412" width="223" height="99" rx="14" fill="#fff" stroke="#afc0d1" stroke-width="2"/>
+<text x="960" y="451" class="head">Bytes or error</text>
+<text x="960" y="484" class="body">No second charge</text>
+<rect x="36" y="540" width="1128" height="62" rx="12" fill="#e4ebf3"/>
+<text x="56" y="579" class="body"><tspan font-weight="bold">Proof obligation</tspan>   •   Every path must match the reference on output, first error, state and charges.</text>
+</svg>

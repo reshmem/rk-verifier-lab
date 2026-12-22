@@ -770,3 +770,120 @@ fn mode_switch_contract() {
         }
     }
 }
+
+// Worked examples in docs/hybrid.md. A new gate sequence needs no new opcode.
+#[test]
+fn hybrid_arithmetic_examples_contract() {
+    let args = [&4u32.to_le_bytes()[..], &7u32.to_le_bytes()[..]];
+    let region = [2, 1, 16, 129, 128, 1, 1, 0];
+    let dot = compiler::program(2147483647, true, 1, 1, false, true);
+    assert_eq!(&dot[10..], &[2, 4, 5, 0, 3, 6, 7]);
+    // Two triples encode the gates. Register 7 is the output in all three cases.
+    for (gates, result, hits) in [
+        ([2, 4, 5, 0, 3, 6], 28u32, 1), // state + a * b
+        ([0, 4, 5, 0, 3, 6], 11, 0),    // state + (a + b)
+        ([0, 4, 5, 2, 4, 6], 44, 0),    // a * (a + b)
+    ] {
+        let mut program = dot.clone();
+        program[10..16].copy_from_slice(&gates);
+        let script = hybrid(&program, &args, &region);
+        assert_eq!(script.len(), 39);
+        let ok = boundaries(&script, &[], HYBRID);
+        assert_eq!(ok.data, [result.to_le_bytes()]);
+        assert_eq!((ok.ticks, ok.physical, ok.calls), (41, 33, 1));
+        let low = compare(&script, &[], HYBRID, u64::MAX, 40);
+        assert_eq!(
+            low.verdict,
+            Err(TxScriptError::InvalidState("vector budget".into()))
+        );
+        assert_eq!((low.ticks, low.physical, low.calls), (0, 25, 0));
+        assert_eq!(low.data, args);
+        assert!(low.regions.is_empty());
+
+        // Isolate recognition from host fusion. Hits count attempts, not successes.
+        let (t, entry) = tx(&script, &[]);
+        for limit in [40, 41] {
+            let (_, _, _, work, _) = measure(&t, &entry, limit == 41, "auto", limit);
+            assert_eq!(work.hits, if limit == 41 { hits } else { 0 });
+            assert_eq!(work.groups, 0);
+        }
+    }
+}
+
+#[test]
+fn hybrid_buffer_examples_contract() {
+    let dot = compiler::program(2147483647, true, 1, 1, false, true);
+    let values = [10u32, 20, 30].map(u32::to_le_bytes).concat();
+    let weights = [1u32, 2, 3].map(u32::to_le_bytes).concat();
+    // Buffer 0 gathers [30, 10, 0]. Buffer 1 takes its dot product with the weights.
+    let region = [3, 1, 5, 130, 129, 4, 16, 0, 128, 3, 1, 1];
+    let args = [values.as_slice(), &[2, 0, 255], weights.as_slice()];
+    let script = hybrid(&dot, &args, &region);
+    let ok = boundaries(&script, &[], HYBRID);
+    assert_eq!(ok.data, [50u32.to_le_bytes()]);
+    assert_eq!((ok.ticks, ok.reads, ok.calls), (109, 1, 1));
+    let low = compare(&script, &[], HYBRID, u64::MAX, 108);
+    assert_eq!(
+        low.verdict,
+        Err(TxScriptError::InvalidState("vector budget".into()))
+    );
+    assert_eq!((low.ticks, low.reads, low.calls), (50, 1, 0));
+    assert_eq!(low.data, args);
+    assert!(low.regions.is_empty());
+
+    // Start at 3. The low bit selects 4 and the next bit skips 7.
+    let product = compiler::program(2147483647, true, 1, 1, true, true);
+    let factors = [4u32, 7].map(u32::to_le_bytes).concat();
+    let region = [3, 1, 16, 130, 129, 2, 1, 128, 0, 0];
+    let script = hybrid(&product, &[&3u32.to_le_bytes(), &factors, &[1]], &region);
+    let ok = boundaries(&script, &[], HYBRID);
+    assert_eq!(ok.data, [12u32.to_le_bytes()]);
+    assert_eq!((ok.ticks, ok.reads, ok.calls), (46, 0, 1));
+}
+
+// Measure the pinned host's size limits separately. Passing both is only a
+// necessary condition for inclusion. The lab does not price all computation.
+#[test]
+fn stwo_transaction_size_contract() {
+    use kaspa_consensus_core::{
+        config::params::MAINNET_PARAMS,
+        mass::{MassCalculator, transaction_estimated_serialized_size},
+    };
+
+    let fixtures = env::var("FIXTURES").unwrap();
+    let calculator = MassCalculator::new_with_consensus_params(&MAINNET_PARAMS);
+    for (queries, script_bytes, signature_bytes, estimated_bytes, fits_transient) in [
+        (15, 62_938, 62_941, 197_398, true),
+        (21, 79_620, 79_625, 264_634, false),
+        (70, 248_145, 248_150, 1_108_615, false),
+    ] {
+        let script = fs::read(format!("{fixtures}/../../reference/stwo-{queries}-v2.bin")).unwrap();
+        let payload = fs::read(format!("{fixtures}/stwo-{queries}-0.dat")).unwrap();
+        let (transaction, _) = tx(&script, &payload);
+        let signature = transaction.inputs[0].signature_script.len();
+        let size = transaction_estimated_serialized_size(&transaction);
+        let mass = calculator.calc_non_contextual_masses(&transaction);
+        assert_eq!(
+            (script.len(), signature, size),
+            (script_bytes, signature_bytes, estimated_bytes)
+        );
+        assert!(signature <= MAINNET_PARAMS.max_signature_script_len);
+        assert_eq!(
+            mass.transient_mass <= MAINNET_PARAMS.block_mass_limits.transient,
+            fits_transient
+        );
+    }
+
+    // Size only. These dummy scripts have no verifier semantics. At this
+    // boundary the push prefix has shrunk from five bytes to three.
+    let payload = fs::read(format!("{fixtures}/stwo-21-0.dat")).unwrap();
+    for (length, fits) in [(64_988, true), (64_989, false)] {
+        let (transaction, _) = tx(&vec![0; length], &payload);
+        let mass = calculator.calc_non_contextual_masses(&transaction);
+        assert_eq!(transaction.inputs[0].signature_script.len(), length + 3);
+        assert_eq!(
+            mass.transient_mass <= MAINNET_PARAMS.block_mass_limits.transient,
+            fits
+        );
+    }
+}

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 536" width="1200" height="536" role="img" aria-labelledby="title desc">
+<title id="title">How the graph encodes a times the sum of a and b</title>
+<desc id="desc">The input 4 goes to both gates. Addition first computes 4 plus 7, giving 11. Multiplication uses the original 4 and the intermediate 11 to produce 44. Every wire points forward.</desc>
+<defs>
+  <marker id="a" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#4c6480"/></marker>
+  <marker id="b" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#157568"/></marker>
+  <style>
+  text{font-family:Arial,Helvetica,sans-serif;fill:#152f4b} .label{font-size:16px;font-weight:700;letter-spacing:1.6px}
+  .body{font-size:21px} .wire{font-size:19px;fill:#4c6480} .mint{fill:#126860}
+  .edge{stroke:#4c6480;stroke-width:3;fill:none;marker-end:url(#a)}
+  .branch{stroke:#157568;stroke-width:3;fill:none;marker-end:url(#b)}
+  .byte{font-family:Menlo,Consolas,monospace;font-size:22px;font-weight:bold}
+  </style>
+</defs>
+<rect width="1200" height="536" rx="24" fill="#f4f7fa"/>
+<text x="36" y="44" class="label">KASPA VERIFIER LAB   /   02     •     ARITHMETIC GRAPH</text>
+<text x="36" y="91" font-size="37" font-weight="bold">Two gates compute a × (a + b). The first input is used twice.</text>
+<g text-anchor="middle">
+  <rect x="48" y="161" width="162" height="79" rx="14" fill="#e2f4ee" stroke="#288779" stroke-width="2"/>
+  <text x="129" y="189" class="label mint">REGISTER 4</text><text x="129" y="224" font-size="30" font-weight="bold">a = 4</text>
+  <rect x="48" y="299" width="162" height="79" rx="14" fill="#fff" stroke="#afc0d1" stroke-width="2"/>
+  <text x="129" y="327" class="label">REGISTER 5</text><text x="129" y="362" font-size="30" font-weight="bold">b = 7</text>
+  <path class="branch" d="M210 201H256Q271 201 271 186V161Q271 146 286 146H795Q810 146 810 161V211"/>
+  <path class="branch" d="M271 190V228Q271 243 286 243H380"/>
+  <circle cx="271" cy="190" r="5" fill="#157568"/>
+  <text x="539" y="134" class="wire mint">reuses 4</text>
+  <text x="326" y="230" class="wire mint">reads 4</text>
+  <path class="edge" d="M210 338H258Q271 338 271 325V310Q271 298 286 298H380"/>
+  <text x="326" y="327" class="wire">reads 7</text>
+  <circle cx="442" cy="271" r="59" fill="#152f4b"/>
+  <text x="442" y="289" font-size="58" style="fill:#fff">+</text>
+  <text x="442" y="365" font-size="24" font-weight="bold">4 + 7 = 11</text>
+  <path class="edge" d="M502 271H742"/>
+  <text x="624" y="250" class="wire">passes 11</text>
+  <text x="624" y="307" class="label">REGISTER 6</text>
+  <circle cx="810" cy="271" r="59" fill="#152f4b"/>
+  <text x="810" y="289" font-size="58" style="fill:#fff">×</text>
+  <text x="810" y="365" font-size="24" font-weight="bold">4 × 11 = 44</text>
+  <path class="edge" d="M870 271H992"/>
+  <text x="932" y="250" class="wire">writes</text>
+  <rect x="1001" y="212" width="155" height="118" rx="14" fill="#fff" stroke="#afc0d1" stroke-width="2"/>
+  <text x="1078" y="246" class="label">REGISTER 7</text>
+  <text x="1078" y="304" font-size="53" font-weight="bold">44</text>
+</g>
+<rect x="36" y="406" width="1128" height="104" rx="13" fill="#e4ebf3"/>
+<text x="60" y="444" class="label">GATE BYTES</text>
+<text x="60" y="480" class="wire">hexadecimal</text>
+<text x="293" y="445" class="byte">00 04 05</text>
+<text x="293" y="480" class="body">Add registers 4 and 5</text>
+<text x="624" y="445" class="byte">02 04 06</text>
+<text x="624" y="480" class="body">Multiply registers 4 and 6</text>
+<text x="969" y="445" class="byte">07</text>
+<text x="969" y="480" class="body">Export register 7</text>
+</svg>

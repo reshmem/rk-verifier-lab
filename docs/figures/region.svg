@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="574" viewBox="0 0 1200 574" role="img" aria-labelledby="title desc">
+<title id="title">A region supplies three inputs to a dot product</title>
+<desc id="desc">Gather reads indices 2, 0 and 255 from the stack. It selects 30, 10 and a zero element. With weights 1, 2 and 3, Dot computes 50. At a budget of 108, the successful read still costs 50 ticks and the call fails before exporting anything.</desc>
+<defs>
+<marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#506581"/></marker>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;fill:#152f4b} .label{font-size:16px;font-weight:700;letter-spacing:1.6px}
+.body{font-size:20px} .head{font-size:26px;font-weight:bold} .note{font-size:18px;fill:#506581}
+.white{fill:white}.mint{fill:#126860} .edge{stroke:#506581;stroke-width:2.5;fill:none;marker-end:url(#arrow)}
+.bits{font-family:Menlo,Consolas,monospace;font-size:21px}
+</style>
+</defs>
+<rect width="1200" height="574" rx="24" fill="#f4f7fa"/>
+<text x="36" y="44" class="label">KASPA VERIFIER LAB   /   03     •     BUFFER GRAPH</text>
+<text x="36" y="91" font-size="37" font-weight="bold">A region connects two operations and exports one result.</text>
+<text x="38" y="147" class="label">STACK INPUTS</text>
+<rect x="36" y="168" width="221" height="75" rx="10" fill="#fff" stroke="#afc0d1" stroke-width="2"/>
+<text x="55" y="195" class="note">Values</text>
+<text x="55" y="225" class="bits">[10, 20, 30]</text>
+<rect x="36" y="252" width="221" height="75" rx="10" fill="#fff" stroke="#afc0d1" stroke-width="2"/>
+<text x="55" y="279" class="note">Byte indices</text>
+<text x="55" y="309" class="bits">[2, 0, 255]</text>
+<rect x="36" y="358" width="221" height="75" rx="10" fill="#fff" stroke="#afc0d1" stroke-width="2"/>
+<text x="55" y="386" class="note">Weights</text>
+<text x="55" y="415" class="bits">[1, 2, 3]</text>
+<path class="edge" d="M257 206H352M257 289H352M257 396H797V353"/>
+<text x="305" y="193" class="note" text-anchor="middle">reads</text>
+<text x="305" y="277" class="note" text-anchor="middle">reads</text>
+<text x="526" y="382" class="note" text-anchor="middle">reads weights from the stack</text>
+<text x="362" y="147" class="label">BUFFER 0</text>
+<rect x="362" y="168" width="222" height="176" rx="13" fill="#e2f4ee" stroke="#288779" stroke-width="2"/>
+<text x="383" y="205" class="head mint">Gather</text>
+<text x="383" y="240" class="body">255 inserts zero.</text>
+<text x="383" y="276" class="bits">[30, 10, 0]</text>
+<text x="383" y="320" class="body mint">50 ticks</text>
+<path class="edge" d="M584 255H687"/>
+<text x="636" y="242" class="note" text-anchor="middle">feeds</text>
+<text x="697" y="147" class="label">BUFFER 1</text>
+<rect x="697" y="168" width="220" height="176" rx="13" fill="#152f4b"/>
+<text x="717" y="205" class="head white">Dot</text>
+<text x="717" y="240" class="body white">Running total</text>
+<text x="717" y="276" class="bits white">30 → 50 → 50</text>
+<text x="717" y="320" class="body white">59 ticks</text>
+<path class="edge" d="M917 255H1018"/>
+<text x="969" y="242" class="note" text-anchor="middle">exports</text>
+<text x="1027" y="147" class="label">OUTPUT</text>
+<rect x="1027" y="168" width="137" height="176" rx="13" fill="#fff" stroke="#afc0d1" stroke-width="2"/>
+<text x="1095" y="267" font-size="62" font-weight="bold" text-anchor="middle">50</text>
+<text x="1095" y="309" class="note" text-anchor="middle">one word</text>
+<rect x="36" y="460" width="1128" height="89" rx="13" fill="#e4ebf3"/>
+<text x="57" y="494" class="body"><tspan font-weight="bold">109 ticks available</tspan>   •   The region exports 30 × 1 + 10 × 2 + 0 × 3 = 50.</text>
+<text x="57" y="527" class="body"><tspan font-weight="bold">108 ticks available</tspan>   •   The read costs 50. Only 58 remain, so Dot fails and the region exports nothing.</text>
+</svg>

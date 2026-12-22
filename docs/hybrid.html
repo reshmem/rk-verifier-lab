@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One script, two nodes · Kaspa verifier lab</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#152f4b;--sub:#4a6179;--line:#c9d7e3;--teal:#106758;--foam:#e1f4ed;--warm:#92420f;--paper:#f4f7fa}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.5 system-ui,sans-serif}
+main{max-width:1050px;margin:auto;padding:32px 24px 48px}
+header,section{margin-bottom:24px}
+p,h1,h2,h3{margin:0}p{max-width:76ch}h1{font-size:clamp(30px,4.8vw,48px);line-height:1.15;letter-spacing:-.042em;margin:13px 0}
+h2{font-size:24px;line-height:1.25;letter-spacing:-.025em;margin:0 0 8px}
+.eyebrow,legend{font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:740;color:var(--sub)}
+.intro{font-size:18px;color:var(--sub)}
+.controls,.nodes,.facts{display:grid;gap:16px}
+.controls{grid-template-columns:1.7fr 1fr 1fr}
+fieldset{padding:0;min-width:0;border:0;margin:0}
+legend{padding:0;margin-bottom:7px}
+.choices{display:flex;border:1px solid var(--line);border-radius:12px;background:white;padding:4px;gap:3px}
+.choices label{flex:auto;position:relative}
+.choices input{position:absolute;opacity:0}
+.choices span{cursor:pointer;display:block;text-align:center;font-weight:620;border-radius:8px;padding:10px 4px;font-size:16px}
+.choices input:checked+span{background:var(--ink);color:white}
+.choices input:focus-visible+span{outline:3px solid #c75d13;outline-offset:1px}
+.card{background:#fff;border-radius:18px;padding:22px;border:1px solid var(--line)}
+.circuit{display:grid;grid-template-columns:1fr 285px;align-items:center;gap:20px}
+svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--ink);font-family:Arial,sans-serif;text-anchor:middle;font-weight:620;font-size:21px}
+svg .route{fill:none;stroke:#526985;stroke-width:2.5;marker-end:url(#arrow)}
+svg .gate{fill:var(--ink)} svg .glyph{font-size:38px;fill:white}
+svg .caption{fill:var(--sub);font-size:17px;font-weight:500}
+code{font:0.94em Menlo,Consolas,monospace}
+.bytes{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bytes code{background:#e9eff5;padding:9px 8px;border-radius:7px;white-space:nowrap;font-weight:bold}
+.bytes code:last-child{color:var(--teal);background:var(--foam)}
+figcaption,.small{font-size:15px;line-height:1.5;color:var(--sub);margin-top:8px}
+#cost{max-width:none;padding:13px 18px;margin:14px 0;background:var(--foam);border-radius:11px;color:var(--teal);font-weight:630}
+.nodes{grid-template-columns:1fr 1fr}
+.node strong{display:block;margin:6px 0;font-size:26px;letter-spacing:-.025em}
+#candidate{border:2px solid #398173;padding:21px}
+#candidate .eyebrow{color:var(--teal)}
+.low #cost{background:#ffead8;color:var(--warm)}
+.low .node strong{color:var(--warm)}
+.low svg .gate{fill:#60738a}
+.low .route{stroke-dasharray:6 6}
+.facts{grid-template-columns:1fr 1fr 1fr}
+.facts h3{font-size:18px;margin-bottom:6px}.facts p{font-size:16px;color:var(--sub)}
+details{margin-bottom:16px}summary{cursor:pointer;font-weight:670}
+pre{white-space:pre-wrap;font-size:14px;line-height:1.8;margin-bottom:0}
+footer{color:var(--sub);font-size:14px;border-top:1px solid var(--line);padding-top:17px}
+@media(max-width:870px){.circuit{grid-template-columns:1fr}.controls{grid-template-columns:1fr 1fr}.controls fieldset:first-child{grid-column:1/-1}.facts{grid-template-columns:1fr}.circuit svg{max-width:660px;margin:auto}.bytes{margin-top:6px}}
+@media(max-width:575px){main{padding:21px 15px}.nodes{grid-template-columns:1fr}.card{padding:15px}#candidate{padding:14px}.choices span{font-size:14px}legend,.eyebrow{font-size:12px}.controls{gap:10px}svg .caption{font-size:20px}.circuit{gap:8px}.intro{font-size:16px}.node strong{font-size:23px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">Kaspa verifier lab &nbsp; / &nbsp; Interactive example</p>
+<h1>Two nodes must reach the same answer.</h1>
+<p class="intro">Change the program, switch recognition off or cut the budget by one tick. The two nodes always read the same script. Host fusion is off throughout this example.</p>
+</header>
+<noscript>Enable JavaScript to explore the examples or read the companion guide in hybrid.md.</noscript>
+<section class="controls" aria-label="Experiment controls">
+<fieldset><legend>1 &nbsp; Arithmetic block</legend><div class="choices">
+<label><input type="radio" name="block" value="dot" checked><span>4 × 7</span></label>
+<label><input type="radio" name="block" value="sum"><span>4 + 7</span></label>
+<label><input type="radio" name="block" value="cairo"><span>4 × (4 + 7)</span></label>
+</div></fieldset>
+<fieldset><legend>2 &nbsp; Recognition on B</legend><div class="choices">
+<label><input type="radio" name="recognize" value="on" checked><span>On</span></label>
+<label><input type="radio" name="recognize" value="off"><span>Off</span></label>
+</div></fieldset>
+<fieldset><legend>3 &nbsp; Vector budget</legend><div class="choices">
+<label><input type="radio" name="budget" value="41" checked><span>41 ticks</span></label>
+<label><input type="radio" name="budget" value="40"><span>40 ticks</span></label>
+</div></fieldset>
+</section>
+<section id="example" aria-live="polite" aria-atomic="true">
+<div class="card circuit">
+<div>
+<h2 id="formula"></h2>
+<svg viewBox="0 0 620 186" role="img" aria-labelledby="graphTitle">
+<title id="graphTitle">A graph with two arithmetic gates</title>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#526985"/></marker></defs>
+<g fill="#e1f4ed" stroke="#398173" stroke-width="1.6">
+<rect x="4" y="50" width="78" height="45" rx="9"/><rect x="4" y="123" width="78" height="45" rx="9"/>
+</g>
+<text x="43" y="80">4</text><text x="43" y="153">7</text>
+<path class="route" d="M82 72H125L178 98"/><path class="route" d="M82 145H125L178 121"/>
+<path class="route" d="M253 110H379"/><path class="route" d="M457 110H521"/>
+<path id="state" class="route" d="M329 27H418V73"/>
+<path id="reuse" class="route" d="M114 72V27H418V73"/>
+<text id="extra" class="caption" x="263" y="20"></text>
+<circle class="gate" cx="216" cy="110" r="36"/><circle class="gate" cx="418" cy="110" r="36"/>
+<text id="op1" class="glyph" x="216" y="123"></text><text id="op2" class="glyph" x="418" y="123"></text>
+<text id="mid" x="316" y="96"></text>
+<rect x="527" y="80" width="86" height="60" rx="12" fill="#e1f4ed"/>
+<text id="out" x="570" y="119" style="font-size:28px"></text>
+<text class="caption" x="216" y="176">Gate 1</text><text class="caption" x="418" y="176">Gate 2</text><text class="caption" x="570" y="176">Output</text>
+</svg>
+</div>
+<div><p class="eyebrow">Gate bytes &amp; output register</p>
+<div class="bytes"><code id="gate1"></code><code id="gate2"></code><code>07</code></div>
+<p id="shape" class="small"></p>
+</div>
+</div>
+<p id="cost"></p>
+<div class="nodes">
+<div class="card node"><p class="eyebrow">Node A &nbsp; / &nbsp; Scalar reference</p><strong id="answerA"></strong><p id="pathA"></p></div>
+<div id="candidate" class="card node"><p class="eyebrow">Node B &nbsp; / &nbsp; Optimized client</p><strong id="answerB"></strong><p id="pathB"></p></div>
+</div>
+</section>
+<details class="card"><summary>See the actual 39 script bytes</summary>
+<pre id="wire"></pre>
+<p class="small">Hexadecimal. The 17-byte dictionary starts after the first byte. The two gate triples start at byte 10 of that dictionary, counting from zero. Each input is a four-byte little-endian word. The fee schedule for a production network is still open.</p>
+</details>
+<section class="facts">
+<div><h3>Why can this change?</h3><p>Each gate reads only earlier values. Programs can rearrange the gates within the supported rules. The graph of those dependencies is a DAG.</p></div>
+<div><h3>What is a jet?</h3><p>A fast native implementation of a specified operation. Here the script carries the full program. Recognition is local, with no charge discount.</p></div>
+<div><h3>What does 40 test?</h3><p>The vector debit must fail before either node computes. The 17 dictionary bytes and 8 region bytes still count toward the separate plan guard.</p></div>
+</section>
+<footer>This local illustration shows the fixed examples checked by <code>hybrid_arithmetic_examples_contract</code>. It displays the expected Rust results. It does not run a zkVM or prove equivalence. The modulus is 2,147,483,647. The examples assume enough host units and plan budget.</footer>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const value = name => document.querySelector('input[name="'+name+'"]:checked').value;
+const put = (id, text) => { byId(id).textContent = text; };
+const blocks = {
+  dot: {first:'02 04 05',second:'00 03 06',name:'A one-column dot product',detail:'Multiply 4 by 7. Add the starting state of zero. This is the exact Dot template.'},
+  sum: {first:'00 04 05',second:'00 03 06',name:'One byte changes the answer',detail:'Dictionary byte 10 changes from 02 to 00. Gate 1 now adds. Using native Dot would wrongly return 28.'},
+  cairo: {first:'00 04 05',second:'02 04 06',name:'The Cairo example reuses 4',detail:'Gate 2 reads the original 4 again and multiplies by the sum. The general evaluator already knows both gates.'}
+};
+function show(){
+  const choice=value('block'), block=blocks[choice];
+  const enabled=value('recognize')==='on', enough=value('budget')==='41';
+  const reuse=choice==='cairo', matched=choice==='dot' && enabled;
+  const mid=choice==='dot'?4*7:4+7, out=reuse?4*mid:0+mid;
+  byId('example').classList.toggle('low',!enough);
+  put('formula',block.name);
+  put('op1',choice==='dot'?'×':'+');put('op2',reuse?'×':'+');
+  put('extra',reuse?'Reuse 4':'State = 0');
+  byId('state').style.display=reuse?'none':'';
+  byId('reuse').style.display=reuse?'':'none';
+  put('mid',enough?mid:'–');put('out',enough?out:'–');
+  put('graphTitle',enough?block.detail+' Output '+out+'.':'Budget too low. Neither gate executes.');
+  put('gate1',block.first);put('gate2',block.second);put('shape',block.detail);
+  put('cost',enough?'41 ticks spent = 32 fixed + 8 input bytes + 1 for the vector shape. Plan guard = 33.':'40 ticks available. Both stop before gate 1. Vector ticks spent = 0. Plan guard = 25.');
+  const answer=enough?'Returns '+out+'  ·  '+out.toString(16).padStart(2,'0')+' 00 00 00':'Rejects  ·  vector budget';
+  put('answerA',answer);put('answerB',answer);
+  put('pathA',!enough?'The debit fails. Both operands stay on the stack.':(choice==='dot'?'4 × 7 = 28. Add zero to get 28.':reuse?'4 + 7 = 11. Multiply by 4 to get 44.':'4 + 7 = 11. Add zero to get 11.'));
+  put('pathB',!enough?'The debit fails before native dispatch. No result is exported.':!enabled?'Recognition is off. Run the compiled generic plan.':matched?'Exact match. Try native Dot. On error, reuse the charge and run the generic plan.':'No exact match. Run the compiled generic plan. No new native routine is required.');
+  put('wire',[
+    '11 ff ff ff 7f 02 01 01 01 00 02 '+block.first+' '+block.second+' 07 eb',
+    '04 04 00 00 00 04 07 00 00 00',
+    '08 02 01 10 81 80 01 01 00 ec'
+  ].join('\n'));
+}
+document.querySelectorAll('input').forEach(el=>el.addEventListener('change',show));
+show();
+</script>
+</body>
+</html>

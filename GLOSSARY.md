@@ -4,6 +4,18 @@ The verifier decides whether a script succeeds and how much work it consumes und
 
 ## Language
 
+**Hybrid execution**
+
+Kaspa Script handles the surrounding verifier. Bounded arithmetic programs express repeated calculations. A node can run the generic evaluator or use an equivalent native routine for a recognized block.
+
+**Gate**
+
+An operation that adds, subtracts or multiplies two earlier register values modulo the block's modulus.
+
+**Directed acyclic graph (DAG)**
+
+Values and operations connected by one-way dependencies with no cycles. In an arithmetic block the gates form a graph for one column. In a region the dependencies connect buffers. [See both examples](docs/hybrid.md#two-graphs-two-jobs).
+
 **Block**
 
 An arithmetic program with a modulus, input widths, state, gates and outputs. Here a block refers to arithmetic, distinct from a block of transactions.
@@ -20,9 +32,13 @@ A sequence of operations that reads stack values and the transaction payload, th
 
 An execution strategy for a **block**. A plan can reuse registers without changing the number of virtual registers charged.
 
-**Fusion**
+**Jet**
 
-Executing a group of adjacent instructions together while preserving every observable effect of the individual instructions.
+A native implementation of a specified calculation. The lab uses [jet-style recognition](docs/hybrid.md#why-jets-matter). The script still contains the full calculation. A match earns no discount.
+
+**Host fusion**
+
+Executing a group of adjacent Script instructions together while preserving every observable effect of the individual instructions.
 
 **Recognition**
 

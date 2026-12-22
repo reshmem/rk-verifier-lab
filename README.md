@@ -1,14 +1,29 @@
 # Kaspa verifier lab
 
-**Consensus determinism is mandatory.** The [reference interpreter](current/lab/src/verifier/adapters/reference.rs) defines the hybrid result. Optimizations are confined to an explicit benchmark build. No consensus release is approved.
+**Can a verifier change its math without asking every node to upgrade?** This Rust lab tests one answer. **Hybrid execution** keeps transaction checks in Kaspa Script and lets the verifier supply bounded arithmetic programs. The programs describe both the math and how to move data. Nodes can evaluate them directly. A node that recognizes an exact calculation may also use faster native code.
 
-[Reference rules and worked example](current/REFERENCE.md) · [Checks and gaps](current/CONFORMANCE.md) · [Consensus checklist](DETERMINISM.md)
+[Illustrated guide](docs/hybrid.md) · [How jets work](docs/hybrid.md#why-jets-matter) · [Performance](docs/hybrid.md#how-much-does-generality-cost) · [Script sizes](docs/hybrid.md#does-sending-the-program-make-scripts-bigger) · [Transaction fit](docs/hybrid.md#does-the-transaction-fit)
 
-[Refactor behavior and performance](docs/refactor.md) · [Verifier architecture](docs/architecture.md) · [Glossary](GLOSSARY.md) · [Execution rules and implementation choices](docs/adr/0001-verifier-execution.md)
+![Two nodes run the same script. Both return 28 for 41 ticks and both fail at 40.](docs/figures/hybrid.svg)
+
+Change one byte in that example and the first gate adds 4 and 7. The answer becomes **11**. The native Dot routine no longer applies. The generic evaluator already handles the new program. [Download the interactive example](docs/hybrid.html) and open it locally to change the gates, the budget and recognition. The [Rust tests](current/lab/src/conformance.rs) check the expected results.
+
+## What the experiment buys
+
+We prefer a reusable language when its cost is modest. The block describes the calculation without naming a proof system or vendor. Proof authors still need to express their verifier in that language and fit the transaction limits.
+
+- **Time.** On three full Stwo scripts the compiled generic path took 1.3–5.9% longer than forced native arithmetic in the same region machinery. Recognition narrowed the gap to 0.3–2.2%. Host fusion was off. Some short workloads cost much more.
+- **Space.** The three Stwo scripts shrank by 2.6–3.1% against Ross's original scripts. The other 24 matched cases grew. All three hybrid Stwo signature scripts fit the host snapshot’s length limit. With payload and transaction overhead, only Stwo 15 fits its block size budget.
 
 ## Where V3 lives
 
-[Version 3](current/) runs the V2 bytes. [Fusion](current/lab/src/verifier/adapters/fusion.rs) executes groups of original script instructions together. [Automatic recognition](current/lab/src/verifier/adapters/recognition.rs) compares a complete program descriptor before trying a native routine. [The V3 benchmark](current/Benchmark-v3.md) describes the archived implementation. The [before and after measurements](docs/refactor.md#performance) use the same scripts, payloads and budgets on both builds.
+[V2](current/REFERENCE.md#decode-and-execute-v2) defines the script bytes. [V3](current/) runs those same bytes with [automatic recognition](current/lab/src/verifier/adapters/recognition.rs) and [host fusion](current/lab/src/verifier/adapters/fusion.rs). Fusion groups adjacent Script instructions. It also works on the original Ross scripts. It is an independent optimization.
+
+**Consensus determinism is mandatory.** The [reference interpreter](current/lab/src/verifier/adapters/reference.rs) defines the required result. The optimized modes require an explicit benchmark build. The lab has no approval for consensus use.
+
+[Reference rules](current/REFERENCE.md) · [Checks and gaps](current/CONFORMANCE.md) · [Consensus checklist](DETERMINISM.md) · [Archived V3 benchmark](current/Benchmark-v3.md)
+
+[Repository structure](docs/architecture.md#rust-boundaries) · [Refactor behavior and performance](docs/refactor.md) · [Glossary](GLOSSARY.md) · [Execution rules and implementation choices](docs/adr/0001-verifier-execution.md)
 
 ## Run the checks
 

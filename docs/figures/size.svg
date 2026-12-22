@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="590" viewBox="0 0 1200 590" role="img" aria-labelledby="title desc">
+<title id="title">Which hybrid Stwo transactions fit by size?</title>
+<desc id="desc">The pinned block budget is 250,000 estimated bytes. Stwo 15 uses 197,398, Stwo 21 uses 264,634 and Stwo 70 uses 1,108,615. The script and overhead alone fit for every example. The Stwo 70 payload alone exceeds the entire block budget.</desc>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;fill:#152f4b}
+.label{font-size:16px;font-weight:bold;letter-spacing:1.6px}
+.head{font-size:22px;font-weight:bold} .sub{font-size:19px;fill:#455e77} .white{fill:white}
+</style>
+<rect width="1200" height="590" rx="24" fill="#f4f7fa"/>
+<text x="36" y="44" class="label">KASPA VERIFIER LAB   /   05     •     TRANSACTION SIZE</text>
+<text x="36" y="92" font-size="37" font-weight="bold">The script fits. The payload can push it over budget.</text>
+<text x="360" y="156" text-anchor="middle" style="fill:#964619" class="head">250,000 bytes per block</text>
+<rect x="649" y="139" width="19" height="19" rx="4" fill="#193e60"/>
+<text x="678" y="155" class="sub">Signature script + overhead</text>
+<rect x="960" y="139" width="19" height="19" rx="4" fill="#249381"/>
+<text x="989" y="155" class="sub">Proof payload</text>
+<g transform="translate(0 204)">
+<text x="38" y="28" class="head">Stwo 15</text>
+<rect x="140" width="55.565" height="42" fill="#193e60"/>
+<rect x="195.565" width="118.145" height="42" fill="#249381"/>
+<text x="415" y="28" class="head">197,398 bytes</text>
+<text x="415" y="65" class="sub">52,602 bytes left</text>
+</g>
+<g transform="translate(0 310)">
+<text x="38" y="28" class="head">Stwo 21</text>
+<rect x="140" width="70.247" height="42" fill="#193e60"/>
+<rect x="210.247" width="162.631" height="42" fill="#249381"/>
+<text x="415" y="28" class="head">264,634 bytes</text>
+<text x="415" y="65" class="sub">14,634 bytes over budget</text>
+</g>
+<g transform="translate(0 416)">
+<text x="38" y="28" class="head">Stwo 70</text>
+<rect x="140" width="218.549" height="42" fill="#193e60"/>
+<rect x="358.549" width="757.032" height="42" fill="#249381"/>
+<text x="1094" y="28" class="head white" text-anchor="end">1,108,615 bytes</text>
+<text x="1094" y="65" class="sub" text-anchor="end">858,615 bytes over budget</text>
+</g>
+<path d="M360 170 V490" stroke="#fff" stroke-width="6"/>
+<path d="M360 170 V490" stroke="#a14c1a" stroke-width="3" stroke-dasharray="8 5"/>
+<rect x="36" y="511" width="1128" height="57" rx="13" fill="#e4ebf3"/>
+<text x="57" y="547" font-size="20">The pinned host estimates size for transient mass. The block budget is shared by all transactions.</text>
+</svg>
