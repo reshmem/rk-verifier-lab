@@ -14,10 +14,10 @@ fi
 (
  cd whir/build
  for kind in native native-mem;do
- flags=()
+ flags=(--locked)
  n=${N:-101}
- if [ "$kind" = native-mem ];then flags=(--features count);n=3;fi
- cargo build --locked --release --example whir "${flags[@]}"
+ if [ "$kind" = native-mem ];then flags+=(--features count);n=3;fi
+ cargo build --release --example whir "${flags[@]}"
  REPS=$n "$@" target/release/examples/whir -d 16 -k 4 -p 8
  cmp proof.postcard ../proof.postcard
  cmp folds.txt ../folds.txt
