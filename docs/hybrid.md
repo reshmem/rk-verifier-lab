@@ -157,7 +157,7 @@ The [tests](../current/lab/src/conformance.rs), [polynomial identities](../scrip
 
 ## Which ideas came from where?
 
-The [original research survey](../research/Verifier-Instruction-Sets.md) compares these designs. The lab defines its own wire format, interpreter and experimental charging rules.
+The [original research survey](../research/Verifier-Instruction-Sets.md) compares these designs. [Follow one Stwo product from registers to gates](../README.md#where-the-hybrid-comes-from) to see the contributors’ ideas in the script. The lab defines its own wire format, interpreter and experimental charging rules.
 
 | Source | Idea used here | Where the designs differ |
 |---|---|---|

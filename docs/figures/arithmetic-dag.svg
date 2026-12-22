@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="668" viewBox="0 0 920 668" role="img" aria-labelledby="title desc">
+  <title id="title">The arithmetic DAG for one column of Stwo block 1</title>
+  <desc id="desc">The proof value in register 11 feeds four multiplication gates. Each multiplies one coordinate of the weight, then a separate addition gate combines the product with the previous sum. Arrows show which gate reads a value. The registers on the right hold the four output sums for the first column. The loop advances only after all eight gates have run.</desc>
+  <defs>
+    <style>
+      text { font: 21px Arial, Helvetica, sans-serif; fill: #142f4b }
+      .heading { font-size: 30px; font-weight: bold }
+      .label { font-size: 16px; font-weight: bold; letter-spacing: 1px; fill: #40596f }
+      .reg { font: bold 24px Menlo, Consolas, monospace }
+      .sign { font-size: 34px; font-weight: bold; fill: white }
+      .wire { fill: none; stroke: #48647d; stroke-width: 2.6; marker-end: url(#arrow) }
+      .branch { fill: none; stroke: #086857; stroke-width: 3 }
+      .first { fill: #086857 }
+      .sums { font-size: 22px; font-weight: bold }
+    </style>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto">
+      <path d="M0 0 6 3 0 6Z" fill="#48647d"/>
+    </marker>
+    <marker id="value" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto">
+      <path d="M0 0 6 3 0 6Z" fill="#086857"/>
+    </marker>
+    <g id="pair">
+      <path class="branch" marker-end="url(#value)" d="M205 0 H273"/>
+      <path class="wire" d="M302 -46 V-29"/>
+      <circle cx="302" r="24" fill="currentColor"/>
+      <text class="sign" x="302" y="11">×</text>
+      <path class="wire" d="M328 0 H529"/>
+      <path class="wire" d="M558 -46 V-29"/>
+      <circle cx="558" r="24" fill="currentColor"/>
+      <text class="sign" x="558" y="11">+</text>
+      <path class="wire" d="M584 0 H652"/>
+    </g>
+  </defs>
+  <rect width="920" height="668" rx="18" fill="#f1f5f9"/>
+  <text class="heading" x="26" y="43">One proof value feeds four multiplications</text>
+  <text x="26" y="77">Stwo block 1, column 1 of 152. Each arrow carries a value to the next gate or output.</text>
+  <rect x="18" y="100" width="884" height="496" rx="14" fill="white" stroke="#bdccdb"/>
+  <rect x="225" y="140" width="662" height="105" rx="10" fill="#e2f4ee"/>
+  <g text-anchor="middle">
+    <g>
+      <text class="label" x="110" y="128">PROOF VALUE</text>
+      <text class="label" x="302" y="128">WEIGHT</text>
+      <text class="label" x="430" y="128">PRODUCT</text>
+      <text class="label" x="558" y="128">OLD SUM</text>
+      <text class="label" x="774" y="128">NEW SUM</text>
+    </g>
+    <rect x="30" y="338" width="157" height="87" rx="12" fill="#e2f4ee" stroke="#76aea2"/>
+    <text class="reg first" x="108" y="374">r11</text>
+    <text class="first" x="108" y="407">1,736,547,141</text>
+    <path class="branch" d="M187 382 H205 M205 217 V547"/>
+    <g class="first">
+      <circle cx="205" cy="217" r="4"/>
+      <circle cx="205" cy="327" r="4"/>
+      <circle cx="205" cy="382" r="4"/>
+      <circle cx="205" cy="437" r="4"/>
+      <circle cx="205" cy="547" r="4"/>
+    </g>
+    <g transform="translate(0 217)" color="#086857">
+      <use href="#pair"/>
+      <text class="reg first" x="302" y="-52">r7</text>
+      <text class="reg first" x="430" y="-12">r12</text>
+      <text class="reg first" x="558" y="-52">r3</text>
+      <text class="reg first" x="692" y="8">r13</text>
+      <text class="sums first" x="804" y="8">2,116,942,310</text>
+    </g>
+    <g transform="translate(0 327)" color="#234f83">
+      <use href="#pair"/>
+      <text class="reg" x="302" y="-52">r8</text>
+      <text class="reg" x="430" y="-12">r14</text>
+      <text class="reg" x="558" y="-52">r4</text>
+      <text class="reg" x="692" y="8">r15</text>
+      <text class="sums" x="804" y="8">272,809,721</text>
+    </g>
+    <g transform="translate(0 437)" color="#234f83">
+      <use href="#pair"/>
+      <text class="reg" x="302" y="-52">r9</text>
+      <text class="reg" x="430" y="-12">r16</text>
+      <text class="reg" x="558" y="-52">r5</text>
+      <text class="reg" x="692" y="8">r17</text>
+      <text class="sums" x="804" y="8">1,550,103,850</text>
+    </g>
+    <g transform="translate(0 547)" color="#234f83">
+      <use href="#pair"/>
+      <text class="reg" x="302" y="-52">r10</text>
+      <text class="reg" x="430" y="-12">r18</text>
+      <text class="reg" x="558" y="-52">r6</text>
+      <text class="reg" x="692" y="8">r19</text>
+      <text class="sums" x="804" y="8">1,959,107,913</text>
+    </g>
+  </g>
+  <text x="27" y="628">All four sums start at zero. After the last gate, the interpreter copies the new sums</text>
+  <text x="27" y="654">into <tspan class="reg">r3–r6</tspan> for the next column. The wiring stays the same.</text>
+</svg>

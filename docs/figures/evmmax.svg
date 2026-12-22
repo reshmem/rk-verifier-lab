@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="446" viewBox="0 0 920 446" role="img" aria-labelledby="title desc">
+  <title id="title">Reuse the product without a trip to the stack</title>
+  <desc id="desc">The proposed EVMMAX field context lets MULMODX write a product into a virtual register for ADDMODX. The lab uses its own bytes. In Stwo block 1, gate 02 07 0b multiplies r7 and r11 modulo 2,147,483,647. Gate 00 03 0c adds the product in r12 to the sum in r3 and writes r13.</desc>
+  <defs>
+    <style>
+      text { font: 21px Arial, Helvetica, sans-serif; fill: #142f4b }
+      .heading { font-size: 30px; font-weight: bold }
+      .label { font-size: 16px; letter-spacing: 1.1px; font-weight: bold }
+      .reg { font-family: Menlo, Consolas, monospace; font-weight: bold }
+      .op { font: bold 23px Menlo, Consolas, monospace; fill: white }
+      .blue { fill: #234f83 }
+      .green { fill: #086857 }
+      .wire { stroke: #48647d; stroke-width: 2.5; fill: none; marker-end: url(#arrow) }
+    </style>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0 7 3.5 0 7Z" fill="#48647d"/>
+    </marker>
+    <g id="wires">
+      <path class="wire" d="M124 -21 Q171 -21 183 -11 H212"/>
+      <path class="wire" d="M124 21 Q171 21 183 11 H212"/>
+      <path class="wire" d="M382 0 H569"/>
+      <path class="wire" d="M658 -55 V-31"/>
+      <path class="wire" d="M739 0 H796"/>
+    </g>
+  </defs>
+  <rect width="920" height="446" rx="18" fill="#f1f5f9"/>
+  <text class="heading" x="26" y="42">The next operation reads the product directly</text>
+  <rect x="18" y="64" width="884" height="172" rx="13" fill="white" stroke="#adc2d9"/>
+  <text class="label blue" x="38" y="94">EIP-6690  /  EVMMAX PROPOSAL</text>
+  <text x="38" y="125"><tspan class="reg blue">SETMODX</tspan> selects the modulus</text>
+  <g transform="translate(0 180)">
+    <use href="#wires"/>
+    <text x="38" y="-14">Weight</text>
+    <text x="38" y="28">Value</text>
+    <rect class="blue" x="219" y="-25" width="163" height="50" rx="10"/>
+    <rect class="blue" x="577" y="-25" width="162" height="50" rx="10"/>
+    <g text-anchor="middle">
+      <text class="op" x="300" y="8">MULMODX</text>
+      <text class="blue" x="478" y="-12">Product</text>
+      <text class="blue" x="478" y="28">in a register</text>
+      <text x="658" y="-65">Previous sum</text>
+      <text class="op" x="658" y="8">ADDMODX</text>
+      <text x="848" y="-5">New</text>
+      <text x="848" y="20">sum</text>
+    </g>
+  </g>
+  <rect x="18" y="250" width="884" height="178" rx="13" fill="white" stroke="#76aea2"/>
+  <text class="label green" x="38" y="280">STWO  /  LAB BLOCK 1  /  FIRST COLUMN  /  FIRST COORDINATE</text>
+  <text x="38" y="311"><tspan class="reg green">ff ff ff 7f</tspan> sets the modulus to 2,147,483,647</text>
+  <g transform="translate(0 366)">
+    <use href="#wires"/>
+    <text class="reg" x="38" y="-14">r7</text>
+    <text class="reg" x="38" y="28">r11</text>
+    <rect class="green" x="219" y="-25" width="163" height="50" rx="10"/>
+    <rect class="green" x="577" y="-25" width="162" height="50" rx="10"/>
+    <g text-anchor="middle">
+      <text class="op" x="300" y="8">02 07 0b</text>
+      <text class="green" x="300" y="50">Multiply</text>
+      <text class="reg green" x="478" y="-12">r12</text>
+      <text class="green" x="478" y="28">2,116,942,310</text>
+      <text class="reg" x="658" y="-65">r3 = 0</text>
+      <text class="op" x="658" y="8">00 03 0c</text>
+      <text class="green" x="658" y="50">Add</text>
+      <text class="reg" x="848" y="8">r13</text>
+    </g>
+  </g>
+</svg>

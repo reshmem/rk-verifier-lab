@@ -4,6 +4,8 @@
 
 In this Rust lab, both scripts check the same [134,256-byte proof payload](current/lab/fixtures/stwo-15-0.dat). Both pass. Flipping one bit in a sibling hash makes both fail.
 
+[EIP-6690](#modular-registers-from-eip-6690) shows how to reuse intermediate values. [Cairo’s arithmetic circuits](#arithmetic-circuits-from-cairo) show how to reuse the same wiring with new inputs.
+
 [Read the hardcoded script](docs/scripts/stwo-15-hardcoded.asm#L4222-L4225) · [Read the hybrid script](docs/scripts/stwo-15-hybrid.asm#L3300-L3301) · [See the Rust test](current/lab/src/conformance.rs#L1105-L1197) · [See both SP1 scripts](docs/scripts/README.md#sp1-batching)
 
 ## One Stwo proof, two verifier scripts
@@ -61,9 +63,46 @@ OpTrue                                   OpTrue
 
 Stwo used **17.2% less time** with the hybrid. It reuses eight programs across 1,306 calls. SP1 batching installs one program for one call and took **83.3% longer**. Payload sizes are unchanged at 134,256 bytes for Stwo and 1,736 for this SP1 section.
 
-These are [medians from one run](docs/results/refactor.csv) of 101 repetitions per case on macOS ARM64, virtual Apple M3 Max, Rust 1.95.0 release. Both paths use host fusion. The hybrid also enables automatic recognition. [See the measurements without recognition and the heap costs](docs/scripts/README.md#execution-cost). Neither optimization changes the scripts or requires an opcode.
+These are [medians from one run](docs/results/refactor.csv) of 101 repetitions per case on macOS ARM64, virtual Apple M3 Max, Rust 1.95.0 release. Both paths use **fusion** to run adjacent Script instructions together. The hybrid also recognizes known programs and calls native Rust routines. [Compare with recognition off](docs/scripts/README.md#execution-cost). Neither optimization changes the scripts or requires an opcode.
 
 **Adoption is a proposal.** [Kaspa v2.3.0](https://github.com/kaspanet/rusty-kaspa/blob/v2.3.0/crypto/txscript/src/opcodes/mod.rs#L1508-L1526) treats the experimental byte values as unknown. Executing the three archived hybrid Stwo scripts unchanged requires nine additional instructions and a consensus upgrade. The author encodes the script offline. Kaspa runs it in Rust without the author’s compiler, prover or zkVM.
+
+## Where the hybrid comes from
+
+### Modular registers from EIP-6690
+
+Jared Wasinger, Alex Beregszaszi, Vitalik Buterin, Radosław Zagórowicz and Paweł Bylica proposed [EVMMAX in Ethereum Improvement Proposal 6690](https://eips.ethereum.org/EIPS/eip-6690). We borrowed their idea of choosing a modulus once and keeping intermediate values in numbered slots called **registers**. The next operation reads the product directly, saving a trip through the main stack.
+
+![The EVMMAX proposal uses MULMODX and ADDMODX under one modulus. In Stwo block 1, gate 02 07 0b writes r12 and gate 00 03 0c reads it.](docs/figures/evmmax.svg)
+
+In [Stwo block 1](docs/scripts/README.md#open-block-1), `ff ff ff 7f` sets the modulus to 2,147,483,647. Every operation keeps the remainder after division by that number. Follow the green path.
+
+1. `02 07 0b` multiplies the first weight coordinate in `r7` (1,580,379,727) by the proof value in `r11` (1,736,547,141). The remainder **2,116,942,310** goes into `r12`.
+2. `00 03 0c` adds `r12` to the running sum in `r3`. The sum starts at zero, so `r13` holds **2,116,942,310**.
+
+EVMMAX proposes wide registers and programmable steps between them. Our [Rust interpreter](current/lab/src/verifier/adapters/reference.rs#L144-L214) reads four-byte little-endian values in a fixed order. Kaspa needs no EVM opcodes.
+
+### Arithmetic circuits from Cairo
+
+The [Cairo team](https://github.com/starkware-libs/cairo/blob/main/corelib/src/circuit.cairo) separates the wiring of an **arithmetic circuit** from the values it processes. A gate performs one operation. A wire tells it which value to read. See Ilya Lesokhin’s [addition gate](https://github.com/starkware-libs/cairo/pull/5495) and [circuit evaluator](https://github.com/starkware-libs/cairo/pull/5545).
+
+In the [Cairo Book example](https://www.starknet.io/cairo-book/ch12-10-arithmetic-circuits.html) contributed by [Julio](https://github.com/cairo-book/cairo-book/pull/971), `a × (a + b)` uses `a` twice. Here is [our encoding](docs/hybrid.md#1-the-arithmetic-graph-computes-a-value) with inputs 4 and 7.
+
+![The input 4 feeds both gates. Adding 7 produces 11. Multiplying 4 by 11 gives 44.](docs/figures/gates.svg)
+
+This Stwo verifier represents a weight in [QM31](https://github.com/RossKU/rusty-kaspa/blob/6bdd762ac148e4ba04244bf5fe5eee0cf24354cd/crypto/txscript/tests/stwo_cairo_verifier.rs#L56-L64) as **four numbers** called coordinates. One proof value multiplies all four. The green row repeats the EVMMAX comparison’s multiply and add.
+
+![Arithmetic DAG of Stwo block 1. The four products of r11 and r7 through r10 go into r12, r14, r16 and r18. Adding the running sums in r3 through r6 gives r13, r15, r17 and r19.](docs/figures/arithmetic-dag.svg)
+
+This is a **directed acyclic graph (DAG)**. Arrows point from values to gates that use them. The [decoder rejects gates](current/lab/src/verifier/adapters/reference.rs#L65-L79) that read their own result or a later register. No path can circle back. Kaspa’s blockDAG is a separate graph of blockchain blocks.
+
+**Where does the loop live?** Outside the graph. `OpRegion` runs it once per column, carrying the four sums into the next column. [Step through](docs/scripts/compare.html) 152 columns for Stwo or 86 for SP1 batching. The [region graph](docs/hybrid.md#2-the-buffer-graph-connects-calculations) connects whole buffers and sends selected results back to Script.
+
+### What we combined in Kaspa Script
+
+We built on [RossKU’s verifier, fixtures and measurements](current/README.md#source-and-license-notes). Our [compiler](current/lab/src/compiler.rs) encodes the circuit as gates. `OpDefinePlans` installs it once and `OpRegion` supplies the inputs and repeat count. Each circuit has [at most 256 registers](current/REFERENCE.md#decode-and-execute-v2). Gates can add, subtract and multiply. Hashing stays in Script.
+
+[Simplicity’s jets](https://docs.simplicity-lang.org/documentation/jets/) inspired an optional shortcut. A node can recognize the complete program and run equivalent native code. [Our version](docs/hybrid.md#why-jets-matter) keeps every gate in the script and charges the same amount either way.
 
 ## 1. Which opcodes would we add?
 
@@ -127,7 +166,7 @@ The lab measures the arithmetic in **vector ticks**, separately from Kaspa’s s
 
 [Reference rules](current/REFERENCE.md) · [Conformance evidence](current/CONFORMANCE.md) · [Determinism checklist](DETERMINISM.md) · [Architecture](docs/architecture.md#rust-boundaries) · [Glossary](GLOSSARY.md)
 
-The [illustrated guide](docs/hybrid.md) explains the design, jets, arithmetic graphs, EIP-6690 and Cairo. The [measurements](docs/hybrid.md#how-much-does-generality-cost) cover the performance and size tradeoffs. [Download the interactive example](docs/hybrid.html) and open it locally to try changing the arithmetic or budget.
+[Illustrated guide](docs/hybrid.md) · [Performance and size](docs/hybrid.md#how-much-does-generality-cost) · [Interactive example](docs/hybrid.html) for changing the arithmetic or budget offline
 
 ## Run the checks
 
@@ -147,11 +186,11 @@ bash scripts/benchmark.sh smoke
 bash scripts/benchmark.sh full
 ```
 
-Each benchmark invocation copies the source into a new directory under `runs/` and rebuilds there. Smoke uses one measured repetition per case. Full uses 101. Both include warmups, negative checks, separate allocator passes and a comparison with the reference cases. Set CPU and WHIR_CPU only if you want to pin to available Linux CPUs. The wrapper prints the destination. The output files are `lab/results/summary.csv`, `paired.csv` and `meters.csv` within each run. The Rust toolchain, build caches and crates.io dependency cache are external. Pinned upstream project snapshots are in each iteration's vendor directory.
+Each invocation rebuilds in a fresh directory under `runs/` and prints its path. Smoke measures each case once. Full measures 101 repetitions. Both include warmups, negative checks, separate allocator passes and reference comparisons. Set `CPU` and `WHIR_CPU` only for Linux CPU pinning. Find `summary.csv`, `paired.csv` and `meters.csv` under the run’s `lab/results/`. The Rust toolchain and caches are external. Each iteration pins upstream snapshots in its vendor directory.
 
 ## Verify the unmodified import
 
-The original distribution checksum list remains pinned to commit `467138b`. To check every original file without touching the working tree, run the following commands.
+Check every original file against the checksums pinned at `467138b` without touching the working tree.
 
 ```bash
 archive=$(mktemp -d)
@@ -169,4 +208,4 @@ On the development branch, `--results-only` checks the inputs and reconstructs t
 - [history/v1](history/v1/README.md) and [history/v2](history/v2/README.md) preserve earlier experiments. [research](research/Verifier-Instruction-Sets.md) contains the initial design study and workload calculator. The calculator can fetch a pinned RISC Zero file.
 - [checks](checks/) holds the one-round Linux rerun. Use the 101-round archive for performance conclusions.
 
-The three original project ZIPs have been expanded so local Codex can search and compare them directly. Historical references to those ZIP names refer to their corresponding directories here. The top-level checksum list covers the distributed files except the list itself.
+The three ZIPs are unpacked in their corresponding directories. The top-level checksums cover the original distribution except the list itself.
