@@ -533,3 +533,104 @@ fn shape_contract() {
     }
     assert_eq!(shape(63, 1, 0).verdict, Ok(()));
 }
+
+// Exercise every family checked algebraically by scripts/identities.py.
+// One row, a partial four-lane group, and a full eight-lane group plus a tail.
+#[test]
+fn recognition_contract() {
+    let mut cases = 0;
+    let mut digest = Sha256::new();
+    for p in [2147483647u32, 2013265921, 2130706433] {
+        for tower in [true, false] {
+            for a in [1, 2, 4] {
+                for b in [1, 2, 4] {
+                    if !tower && (p == 2147483647 || a == 2 || b == 2) {
+                        continue;
+                    }
+                    for mask in [false, true] {
+                        let dict = compiler::program(p, tower, a, b, mask, true);
+                        frame(&mut digest, &dict);
+                        for rows in [1, 3, 9] {
+                            check_rows(&mut digest, &dict, p, a, b, mask, rows);
+                        }
+                        cases += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(cases, 70);
+    let fingerprint = format!("{:x}", digest.finalize());
+    eprintln!("Recognition observations {fingerprint}");
+    assert_eq!(
+        fingerprint, "562cd1310364ad578cf47c6352ad2496bc0cb8dde33f335f860b147688118040",
+        "inspect the first changed recognition case before updating this snapshot"
+    );
+}
+
+fn check_rows(
+    digest: &mut Sha256,
+    dict: &[u8],
+    p: u32,
+    a: usize,
+    b: usize,
+    mask: bool,
+    rows: usize,
+) {
+    let words = |n: usize, seed: usize| -> Vec<u8> {
+        let values = [p - 1, 1, p - 2, 7, 0, p / 2, 19];
+        (0..n)
+            .flat_map(|i| values[(i + seed) % values.len()].to_le_bytes())
+            .collect()
+    };
+    let left = words(a * rows * if mask { 1 } else { 3 }, 0);
+    let mut right = words(b * 3 * if mask { rows } else { 1 }, 2);
+    let script = |right: &[u8], selector: u8| {
+        let mut s = if mask {
+            // Skip bit zero, then process three columns in little-endian order.
+            hybrid(
+                dict,
+                &[&left, right, &[selector]],
+                &[3, 1, 16, 130, 129, 3, rows as u8, 128, 1, 0],
+            )
+        } else {
+            hybrid(
+                dict,
+                &[&left, right],
+                &[2, 1, 16, 129, 128, 3, rows as u8, 0],
+            )
+        };
+        // A zero output is valid. Inspect the exported bytes before dropping it.
+        s.extend([OpDrop, OpTrue]);
+        s
+    };
+    let s = script(&right, 0b1010);
+    let ok = boundaries(&s, &[], HYBRID);
+    assert_eq!(ok.regions[0][0].len(), 4 * rows * a.max(b));
+    let (t, entry) = tx(&s, &[]);
+    let e = &entry;
+    setup!(vm, t, e);
+    vm.bench_mode("v3", ok.ticks);
+    assert_eq!(vm.execute(), Ok(()));
+    assert_eq!(vm.bench_work().hits, 1, "missed descriptor {dict:02x?}");
+    frame(digest, &s);
+    record(digest, &ok);
+
+    // The last word in a partial group must be checked even for an all-zero mask.
+    right
+        .rchunks_exact_mut(4)
+        .next()
+        .unwrap()
+        .copy_from_slice(&p.to_le_bytes());
+    let invalid = script(&right, 0);
+    let err = compare(&invalid, &[], HYBRID, u64::MAX, ok.ticks);
+    assert_eq!(
+        err.verdict,
+        Err(TxScriptError::InvalidState(
+            "invalid arithmetic block".into()
+        ))
+    );
+    assert_eq!(err.ticks, ok.ticks);
+    frame(digest, &invalid);
+    record(digest, &err);
+}

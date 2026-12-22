@@ -27,19 +27,25 @@ The archive import is Git commit `467138b`. All 823 file checks passed before ed
 | Hybrid wire | 26 archived V2 scripts and 3 direct Stwo scripts. Six labels cover five execution paths. On fixed bytes `direct` uses the same execution path as `v3`. | [Archived bytecode](reference/) and [WHIR supplement](reference/whir/) |
 | Modified payloads | 362 one-byte changes at the benchmark offsets, under the same permissive budgets as the valid pass | [Mutation offsets](lab/src/driver.rs) |
 | Budget boundaries | Each valid case also runs at its own exact host and vector charges. Each nonzero limit is then reduced independently by one. | [Budget checks](lab/src/conformance.rs) |
-| Recognition | 70 active-step polynomial identities across 60 distinct descriptors | [Independent expansion](../scripts/identities.py) |
+| Recognition algebra | 70 active-step polynomial identities across 60 distinct descriptors | [Independent expansion](../scripts/identities.py) |
+| Recognition execution | 70 configurations with 1, 3 and 9 rows per configuration. Compare 210 valid scripts and 210 invalid scripts, including a noncanonical final word under a zero selector. | [Recognition contract](lab/src/conformance.rs) |
 | Arithmetic and fusion | Twelve Z3 checks, each requiring a satisfiable domain and no counterexample to the modeled claim | [Models](../scripts/proofs.py) |
 
 The 60 corpus fingerprints each include the valid execution and all specified changes for that script. The SHA-256 of the complete fingerprint file is `6416e439151387cba5f0b07458bb9c33b4ba89799e7a56a6fbc5907873f29554`. This is a test snapshot tied to the pinned error representation.
+
+The separate recognition test hashes the generated descriptors, scripts and reference observations. Its pinned SHA-256 is `562cd1310364ad578cf47c6352ad2496bc0cb8dde33f335f860b147688118040`. For each valid case the test requires a V3 match. The counter records a dispatch attempt. A native error can still cause fallback. The test compares the resulting execution against the scalar rules.
 
 ## Executed checks
 
 | Environment | Result |
 |---|---|
-| Native macOS ARM64, Rust 1.95.0 and 1.96.1, release | On each build all 170 enabled host tests and 14 lab contract tests passed. Three host timing tests stayed ignored. Both fingerprint files matched the tracked file byte for byte. |
+| Native macOS ARM64, Rust 1.95.0 and 1.96.1, release | On each build all 170 enabled host tests and 15 lab contract tests passed. Three host timing tests stayed ignored. Both corpus fingerprint files matched the tracked file byte for byte. Both recognition digests matched. |
 | Native macOS ARM64, Rust 1.95.0, feature disabled | Both integration targets built with zero benchmark tests. The host tests passed even with the old environment override set. |
 | Native macOS ARM64, Rust 1.95.0, one measured repetition | All 215 archived cases and 34 generated files matched. A separate byte comparison of all 200 meter rows passed, including dispatch counts. |
+| Emulated Linux x86-64, Rust 1.95.0, release | All 15 lab contracts passed across two runs with unchanged verifier code. The corpus file and recognition digest matched ARM64. The host suite and timing harness were outside this comparison. |
 | Local mathematical checks | All 70 polynomial identities and 12 checks with Z3 5.5.0 passed. |
+
+The Linux test executable was cross-compiled for `x86_64-unknown-linux-musl` and run inside QEMU on the same ARM64 Mac. The corpus ran before the extra recognition test was added. The remaining contracts ran together on the updated test binary. Independent physical x86-64 validation is still open. [The initial GitHub Actions job](https://github.com/reshmem/rk-verifier-lab/actions/runs/51100834714) could not start because of the account's billing or spending limit.
 
 The runner automates the host library tests without `lab-bench`, then builds both benchmark targets with the feature and runs the contracts. The separate feature-disabled integration build used the same assembled workspace under `rk/`.
 

@@ -16,6 +16,16 @@ A script supplies 4 and 7 to a one-column dot product. Both inputs are four-byte
 2. With 40 ticks the first debit fails with `InvalidState("vector budget")`. The operands stay on the stack. No vector ticks are spent.
 3. The plan guard is 17 dictionary bytes plus 8 region bytes, then 8 virtual registers on successful debit. Its totals are 25 on that budget failure and 33 on success. The host charges separately.
 
+These are all eight registers for that column. The state changes only after both gates finish.
+
+```text
+register    0     1     2      3       4      5       6          7
+meaning    zero  one   bit   state   left   right   r4 × r5   r3 + r6
+value       0     1     0      0       4      7      28         28
+                                                               │
+next state and exported word  ◀────────────────────────────────┘
+```
+
 ## Which interpreter decides
 
 The pinned Kaspa context leaves the five lab opcodes reserved. The harness calls `EngineCtx::with_verifier_lab()` before starting each transaction. This activates the lab opcodes, vector meter and dispatch hooks. Without activation an executed lab opcode returns the host's invalid-opcode error. Inactive branches skip it. No script or optimizer can select the rule context.
