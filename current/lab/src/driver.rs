@@ -56,6 +56,12 @@ fn tx(s: &[u8], data: &[u8]) -> (Transaction, UtxoEntry) {
 }
 macro_rules! setup {
     ($vm:ident,$t:ident,$e:ident) => {
+        setup!($vm, $t, $e, u64::MAX);
+    };
+    ($vm:ident,$t:ident,$e:ident,$host:expr) => {
+        setup!($vm, $t, $e, $host, true);
+    };
+    ($vm:ident,$t:ident,$e:ident,$host:expr,$active:expr) => {
         let populated = MutableTransaction::with_entries($t.clone(), vec![$e.clone()]);
         let verifiable = populated.as_verifiable();
         let cov = CovenantsContext::from_tx(&verifiable).unwrap();
@@ -64,6 +70,11 @@ macro_rules! setup {
         let ctx = EngineCtx::new(&cache)
             .with_reused(&reused)
             .with_covenants_ctx(&cov);
+        let ctx = if $active {
+            ctx.with_verifier_lab()
+        } else {
+            ctx
+        };
         let mut $vm = TxScriptEngine::from_transaction_input_with_script_units_limit(
             &verifiable,
             &$t.inputs[0],
@@ -71,7 +82,7 @@ macro_rules! setup {
             $e,
             ctx,
             Default::default(),
-            ScriptUnits(u64::MAX),
+            ScriptUnits($host),
         );
     };
 }
@@ -82,6 +93,7 @@ fn lower(s: &[u8], data: &[u8], no_gather: bool) -> (Vec<u8>, usize, usize, Vec<
     let (t, entry) = tx(s, data);
     let e = &entry;
     setup!(vm, t, e);
+    vm.bench_mode("ross", 1 << 36);
     let mut p = 0;
     let mut tower = false;
     let mut table = Vec::new();
@@ -190,6 +202,34 @@ fn measure(
     );
     (ns, peak, total, vm.bench_work(), vm.used_script_units().0)
 }
+fn tamper_offsets(f: &str, path: &str, data: &[u8]) -> Vec<usize> {
+    if f.starts_with("stwo") {
+        let (base, ctx) = match f {
+            "stwo-15" => (6336, 1740),
+            "stwo-21" => (6392, 1764),
+            "stwo-70" => (6856, 2488),
+            _ => unreachable!(),
+        };
+        let a = base + ctx;
+        let n = data.len();
+        vec![
+            20,
+            base + 40,
+            a + 3,
+            a + (n - a) / 2,
+            a + 3 * (n - a) / 4,
+            n - 40,
+        ]
+    } else {
+        fs::read_to_string(format!("{path}.tamper"))
+            .unwrap()
+            .split(',')
+            .filter(|s| !s.is_empty())
+            .map(|s| s.parse().unwrap())
+            .collect()
+    }
+}
+
 const MODES: [&str; 7] = [
     "ross",
     "transparent",
@@ -285,31 +325,7 @@ fn run() {
                     fs::write(format!("{out}.bin"), &s).unwrap();
                 }
             }
-            let tests: Vec<usize> = if f.starts_with("stwo") {
-                let (base, ctx) = match f.as_str() {
-                    "stwo-15" => (6336, 1740),
-                    "stwo-21" => (6392, 1764),
-                    "stwo-70" => (6856, 2488),
-                    _ => unreachable!(),
-                };
-                let a = base + ctx;
-                let n = data.len();
-                vec![
-                    20,
-                    base + 40,
-                    a + 3,
-                    a + (n - a) / 2,
-                    a + 3 * (n - a) / 4,
-                    n - 40,
-                ]
-            } else {
-                fs::read_to_string(format!("{path}.tamper"))
-                    .unwrap()
-                    .split(',')
-                    .filter(|s| !s.is_empty())
-                    .map(|s| s.parse().unwrap())
-                    .collect()
-            };
+            let tests = tamper_offsets(&f, &path, &data);
             for &at in &tests {
                 let mut bad = data.clone();
                 bad[at] ^= 1;
@@ -337,6 +353,8 @@ fn run() {
         fs::write(format!("{results}/{FILE}.csv"), &csv).unwrap();
     }
 }
+#[path = "conformance.rs"]
+mod conformance;
 #[path = "receipt.rs"]
 mod receipt;
 #[path = "regions.rs"]

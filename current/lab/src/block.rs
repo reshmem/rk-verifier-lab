@@ -83,7 +83,7 @@ impl Block {
             || m == 0
             || n > 1000000
             || m > 1000000
-            || n * m > 1000000
+            || n > 1_000_000 / m
             || 4 * m * self.d > 1000000
             || n * m * (self.start + self.gates.len()) > 32000000
         {
@@ -214,3 +214,6 @@ fn load<const W: usize>(
 
 #[path = "fast.rs"]
 pub mod fast;
+
+#[path = "reference.rs"]
+pub(crate) mod reference;

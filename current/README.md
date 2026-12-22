@@ -2,6 +2,8 @@
 
 Read Benchmark-v3.md for the measurements and Telegram.txt for the short version. The full results and raw observations are under reference. This Rust prototype uses a modified Kaspa transaction interpreter, a separate binary DAG adapter for Open Magnetar, and Plonky3 WHIR. These are research programs. Never run this interpreter as a consensus node.
 
+For development start at [the reference semantics](REFERENCE.md) and [conformance results](CONFORMANCE.md). The [root instructions](../README.md) build a clean, disposable workspace. The code map below describes the archived experiments. The independent interpreter now lives in `lab/src/reference.rs`, with tests in `lab/src/conformance.rs`.
+
 ## Reproduce on x86-64 Linux
 
 Install Git, Python 3.10 or newer, tar, GNU coreutils, a C build toolchain, Rustup, and access to crates.io or a populated Cargo cache. The example pins the single test thread. Omit CPU and WHIR_CPU on hosts that do not allow these logical CPUs. All scripts use relative paths from the extracted directory.

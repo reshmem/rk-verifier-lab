@@ -1,0 +1,535 @@
+//! Compare executions of identical transactions, including failed charges.
+//! Outside the measurement loop. No timing, allocations or optimizer statistics.
+use super::*;
+use kaspa_txscript_errors::TxScriptError;
+use sha2::{Digest, Sha256};
+
+#[derive(Debug, PartialEq, Eq)]
+struct Observation {
+    verdict: Result<(), TxScriptError>,
+    data: Vec<Vec<u8>>,
+    alt: Vec<Vec<u8>>,
+    regions: Vec<Vec<Vec<u8>>>,
+    host: u64,
+    sig_ops: u16,
+    ticks: u64,
+    physical: u64,
+    calls: u64,
+    reads: u64,
+}
+
+// Fingerprints only for the pinned test corpus, never a wire encoding.
+// Frame every variable-size sequence to distinguish empty, split and joined outputs.
+fn frame(hash: &mut Sha256, bytes: &[u8]) {
+    hash.update((bytes.len() as u64).to_le_bytes());
+    hash.update(bytes);
+}
+
+fn record(hash: &mut Sha256, result: &Observation) {
+    frame(hash, format!("{:?}", result.verdict).as_bytes());
+    for n in [
+        result.host,
+        u64::from(result.sig_ops),
+        result.ticks,
+        result.physical,
+        result.calls,
+        result.reads,
+        result.regions.len() as u64,
+    ] {
+        hash.update(n.to_le_bytes());
+    }
+    for stack in [&result.data, &result.alt]
+        .into_iter()
+        .chain(&result.regions)
+    {
+        hash.update((stack.len() as u64).to_le_bytes());
+        for item in stack {
+            frame(hash, item);
+        }
+    }
+}
+
+fn observe(t: &Transaction, e: &UtxoEntry, mode: &str, host: u64, ticks: u64) -> Observation {
+    setup!(vm, t, e, host);
+    vm.bench_mode(mode, ticks);
+    vm.region_trace = Some(vec![]);
+    let verdict = vm.execute();
+    let w = vm.bench_work();
+    let stacks = vm.stacks();
+    let mut data = stacks.dstack.iter().map(|x| x.to_vec()).collect();
+    let mut alt = stacks.astack.iter().map(|x| x.to_vec()).collect();
+    // execute() consumes the truth value. Capture the raw bytes before that pop.
+    if verdict.is_ok() || verdict == Err(TxScriptError::EvalFalse) {
+        setup!(raw, t, e, host);
+        raw.bench_mode(mode, ticks);
+        if let Ok(stacks) = raw.execute_and_return_stacks() {
+            data = stacks.dstack.iter().map(|x| x.to_vec()).collect();
+            alt = stacks.astack.iter().map(|x| x.to_vec()).collect();
+        } else {
+            assert!(verdict.is_err(), "successful script did not replay");
+        }
+    }
+    Observation {
+        verdict,
+        regions: vm.region_trace.take().unwrap(),
+        data,
+        alt,
+        host: vm.used_script_units().0,
+        sig_ops: vm.used_sig_ops(),
+        ticks: w.used,
+        physical: w.physical,
+        calls: w.calls,
+        reads: w.reads,
+    }
+}
+
+fn compare(script: &[u8], payload: &[u8], modes: &[&str], host: u64, ticks: u64) -> Observation {
+    let (t, e) = tx(script, payload);
+    let expected = observe(&t, &e, modes[0], host, ticks);
+    for &mode in &modes[1..] {
+        let actual = observe(&t, &e, mode, host, ticks);
+        assert_eq!(
+            actual,
+            expected,
+            "{} vs {mode}, host {host}, ticks {ticks}, script {:02x?}",
+            modes[0],
+            &script[..script.len().min(48)]
+        );
+    }
+    expected
+}
+
+const ORIGINAL: &[&str] = &["ross", "reference", "transparent", "binary_native"];
+const HYBRID: &[&str] = &["reference", "v2", "v2_fused", "auto", "v3", "direct"];
+
+fn boundaries(script: &[u8], payload: &[u8], modes: &[&str]) -> Observation {
+    let ok = compare(script, payload, modes, u64::MAX, 1 << 36);
+    assert_eq!(ok.verdict, Ok(()));
+    assert_eq!(compare(script, payload, modes, ok.host, ok.ticks), ok);
+    if ok.host != 0 {
+        let low = compare(script, payload, modes, ok.host - 1, ok.ticks);
+        assert!(matches!(
+            low.verdict,
+            Err(TxScriptError::ExceededCommittedScriptUnits { .. })
+        ));
+    }
+    if ok.ticks != 0 {
+        let low = compare(script, payload, modes, ok.host, ok.ticks - 1);
+        assert_eq!(
+            low.verdict,
+            Err(TxScriptError::InvalidState("vector budget".into()))
+        );
+    }
+    ok
+}
+
+fn hybrid(dict: &[u8], args: &[&[u8]], code: &[u8]) -> Vec<u8> {
+    let mut s = vec![];
+    push(&mut s, dict);
+    s.push(OpDefinePlans);
+    for a in args {
+        push(&mut s, a);
+    }
+    push(&mut s, code);
+    s.push(OpRegion);
+    s
+}
+
+#[test]
+fn transparent_contract() {
+    let read = [0, 84, OpTxPayloadSubstr];
+    assert_eq!(
+        boundaries(&read, &[1, 2, 3, 4], ORIGINAL).data,
+        [vec![1, 2, 3, 4]]
+    );
+    for s in [
+        &read[..],
+        &[0, OpPick],
+        &[0, OpRoll],
+        &[0, 81, OpSubstr],
+        &[81, 82, 81, OpSubstr],
+        &[81, 81, OpFieldDot],
+        &[81, 82, 81, 81, OpFieldDot],
+        &[81, 82, 0, 0, 81, 81, OpFieldBitProduct],
+        &[0, OpGather],
+        &[81, 81, 81, OpGather],
+        &[81, 2, 1, 0, 81, OpGather],
+    ] {
+        assert!(compare(s, &[], ORIGINAL, u64::MAX, 100).verdict.is_err());
+    }
+}
+
+#[test]
+fn residue_contract() {
+    let p = 2147483647u32;
+    let d = compiler::program(p, true, 1, 1, true, true);
+    let s = hybrid(
+        &d,
+        &[&1u32.to_le_bytes(), &p.to_le_bytes(), &[]],
+        &[3, 1, 16, 130, 129, 1, 1, 128, 0, 0],
+    );
+    assert_eq!(
+        compare(&s, &[], HYBRID, u64::MAX, 41).verdict,
+        Err(TxScriptError::InvalidState(
+            "invalid arithmetic block".into()
+        ))
+    );
+}
+
+#[test]
+fn default_contract() {
+    let d = compiler::program(2147483647, true, 1, 1, false, true);
+    let args = [&4u32.to_le_bytes()[..], &7u32.to_le_bytes()[..]];
+    let s = hybrid(&d, &args, &[2, 1, 16, 129, 128, 1, 1, 0]);
+    let (t, entry) = tx(&s, &[]);
+    let e = &entry;
+    setup!(vm, t, e);
+    assert_eq!(vm.execute(), Ok(()));
+    let w = vm.bench_work();
+    assert!(w.reference && !w.auto && !w.fuse);
+    assert_eq!(
+        (w.hits, w.groups, w.calls, w.used, w.physical),
+        (0, 0, 1, 41, 33)
+    );
+    vm.bench_mode("unknown", 100);
+    assert!(vm.bench_work().reference);
+    let ok = boundaries(&s, &[], HYBRID);
+    assert_eq!(ok.data, [28u32.to_le_bytes()]);
+    assert_eq!(ok.regions, [ok.data.clone()]);
+    assert_eq!((ok.ticks, ok.physical), (41, 33));
+    for mode in HYBRID {
+        for extra in [0, 1] {
+            setup!(vm, t, e);
+            vm.bench_mode(mode, 41);
+            vm.bench_guard_used((1 << 32) - ok.physical + extra);
+            let result = vm.execute();
+            if extra == 0 {
+                assert_eq!(result, Ok(()));
+            } else {
+                assert_eq!(
+                    result,
+                    Err(TxScriptError::InvalidState("invalid fused operand".into()))
+                );
+            }
+            let w = vm.bench_work();
+            assert_eq!((w.physical, w.used), ((1 << 32) + extra, 41));
+        }
+    }
+}
+
+// Read archived wire bytes directly. No translation from one mode to another.
+#[test]
+fn corpus_contract() {
+    let fixtures = env::var("FIXTURES").unwrap();
+    let root = format!("{fixtures}/../..");
+    let mut transcripts = String::new();
+    let mut scripts = 0;
+    let mut negatives = 0;
+    for (dir, archive) in [
+        (fixtures, format!("{root}/reference")),
+        (
+            format!("{root}/whir/fixtures"),
+            format!("{root}/reference/whir"),
+        ),
+    ] {
+        let mut names = fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(|f| {
+                let name = f.unwrap().file_name().into_string().unwrap();
+                name.strip_suffix("-0.bin").map(str::to_owned)
+            })
+            .collect::<Vec<_>>();
+        names.sort();
+        for name in names {
+            if archive.ends_with("/whir") && !name.starts_with("whir-") {
+                continue;
+            }
+            let stem = format!("{dir}/{name}-0");
+            let payload = fs::read(format!("{stem}.dat")).unwrap();
+            let offsets = tamper_offsets(&name, &stem, &payload);
+            for (file, modes) in [
+                (format!("{stem}.bin"), ORIGINAL),
+                (format!("{archive}/{name}-v2.bin"), HYBRID),
+                (format!("{archive}/{name}-direct.bin"), HYBRID),
+            ] {
+                if !std::path::Path::new(&file).is_file() {
+                    continue;
+                }
+                let s = fs::read(&file).unwrap();
+                println!("checking {file}");
+                let mut hash = Sha256::new();
+                hash.update(b"verifier-lab-1");
+                frame(&mut hash, &s);
+                frame(&mut hash, &payload);
+                record(&mut hash, &boundaries(&s, &payload, modes));
+                scripts += 1;
+                for &at in &offsets {
+                    let mut bad = payload.clone();
+                    bad[at] ^= 1;
+                    let rejected = compare(&s, &bad, modes, u64::MAX, 1 << 36);
+                    assert!(rejected.verdict.is_err());
+                    hash.update((at as u64).to_le_bytes());
+                    record(&mut hash, &rejected);
+                    negatives += 1;
+                }
+                let label = std::path::Path::new(&file)
+                    .file_name()
+                    .unwrap()
+                    .to_str()
+                    .unwrap();
+                transcripts.push_str(&format!("{:x}  {label}\n", hash.finalize()));
+            }
+        }
+    }
+    assert_eq!((scripts, negatives), (31 + 26 + 3, 362));
+    let results = env::var("RESULTS").unwrap();
+    fs::write(format!("{results}/conformance.sha256"), &transcripts).unwrap();
+    let expected = fs::read_to_string(format!("{root}/lab/conformance.sha256")).unwrap();
+    assert_eq!(
+        transcripts, expected,
+        "archived wire or observed semantics changed"
+    );
+    println!("Compared {scripts} fixed scripts and {negatives} modified payloads");
+}
+
+#[test]
+fn control_contract() {
+    let d = compiler::program(2147483647, true, 1, 1, false, true);
+    let mut s = hybrid(&d, &[], &[0, 1, 0, 1, 7, 0]);
+    *s.last_mut().unwrap() = OpRegionControl;
+    for modes in [ORIGINAL, HYBRID] {
+        assert_eq!(
+            compare(&s, &[], modes, u64::MAX, 0).verdict,
+            Err(TxScriptError::InvalidState(
+                "benchmark control disabled".into()
+            ))
+        );
+    }
+}
+
+#[test]
+fn region_contract() {
+    let d = compiler::program(2147483647, true, 1, 1, false, true);
+    // Repeated export, last use, stack depth, selector and indexed-read padding.
+    let cases: &[(&[u8], &[u8])] = &[
+        (&[1, 1, 1, 0, 2, 2, 0, 0, 1, 67, 1, 128, 2], &[9, 3]),
+        (&[1, 1, 0, 2, 7, 8, 0, 2, 1, 255, 5, 0, 1, 1, 2], &[8, 0]),
+        (
+            &[1, 1, 0, 2, 7, 8, 0, 4, 1, 0, 255, 255, 4, 0, 1, 1, 2],
+            &[8, 0],
+        ),
+        (&[1, 1, 0, 129, 128, 0, 4, 0], &[4]),
+    ];
+    for &(code, want) in cases {
+        let s = hybrid(&d, &[&[3]], code);
+        assert_eq!(boundaries(&s, &[9, 8], HYBRID).data, [want]);
+    }
+    for code in [
+        &[][..],
+        &[0],
+        &[2, 0],
+        &[0, 1, 0],
+        &[0, 1, 1, 0, 3, 0],
+        &[0, 1, 0, 255, 255, 255, 0],
+        &[0, 0, 64],
+        &[0, 0, 6],
+        &[0, 0, 2, 0, 0, 0],
+        &[0, 0, 16, 128, 128, 1, 1],
+        &[0, 0, 17, 128, 128, 1, 1],
+        &[0, 1, 0, 1, 3, 0, 1, 4, 67, 0, 1, 0],
+        &[0, 0, 4, 128, 128, 0],
+        &[0, 0, 5, 128, 128, 1],
+        &[0, 0, 3, 129, 128],
+        &[0, 0, 67, 128, 128],
+        &[0, 0, 4, 128, 128, 1],
+    ] {
+        let s = hybrid(&d, &[&[3]], code);
+        assert!(compare(&s, &[], HYBRID, u64::MAX, 100).verdict.is_err());
+    }
+    let dup = hybrid(&d, &[], &[0, 2, 0, 1, 3, 2, 0, 0, 1, 1, 1]);
+    let observed = compare(&dup, &[], HYBRID, u64::MAX, 0);
+    assert_eq!(observed.verdict, Err(TxScriptError::CleanStack(1)));
+    assert_eq!(observed.data, [vec![3], vec![3]]);
+}
+
+#[test]
+fn limits_contract() {
+    use kaspa_txscript::{MAX_SCRIPT_ELEMENT_SIZE, MAX_STACK_SIZE};
+    let d = compiler::program(2147483647, true, 1, 1, false, true);
+    for extra in [0, 1] {
+        let mut code = vec![0, 1];
+        code.extend([0, 1, 7].repeat(128 + extra));
+        code.push(127);
+        let s = hybrid(&d, &[], &code);
+        assert_eq!(
+            compare(&s, &[], HYBRID, u64::MAX, 0).verdict.is_ok(),
+            extra == 0
+        );
+
+        let s = hybrid(&d.repeat(256 + extra), &[], &[0, 1, 0, 1, 7, 0]);
+        assert_eq!(
+            compare(&s, &[], HYBRID, u64::MAX, 0).verdict.is_ok(),
+            extra == 0
+        );
+
+        let mut s = vec![81; MAX_STACK_SIZE - 1 + extra];
+        s.extend([0, OpPick]);
+        s.extend(vec![OpDrop; MAX_STACK_SIZE - 1 + extra]);
+        let got = compare(&s, &[], ORIGINAL, u64::MAX, 0);
+        if extra == 0 {
+            assert_eq!(got.verdict, Ok(()));
+        } else {
+            assert_eq!(
+                got.verdict,
+                Err(TxScriptError::StackSizeExceeded(
+                    MAX_STACK_SIZE + 1,
+                    MAX_STACK_SIZE
+                ))
+            );
+        }
+
+        // Each 1 MB payload read and each exported copy costs 1 MB of the 16 MB cap.
+        let payload = vec![1; MAX_SCRIPT_ELEMENT_SIZE];
+        let mut code = vec![0, 1];
+        code.extend([1, 0, 0xc0, 0x84, 0x3d].repeat(15 + extra));
+        code.push(0);
+        let s = hybrid(&d, &[], &code);
+        assert_eq!(
+            compare(&s, &payload, HYBRID, u64::MAX, 0).verdict.is_ok(),
+            extra == 0
+        );
+    }
+    let skip = [
+        0,
+        OpIf,
+        OpDefinePlans,
+        OpRegion,
+        0,
+        81,
+        OpTxPayloadSubstr,
+        OpEndIf,
+        81,
+    ];
+    let skipped = compare(&skip, &[], HYBRID, u64::MAX, 0);
+    assert_eq!(
+        (skipped.verdict, skipped.physical, skipped.ticks),
+        (Ok(()), 0, 0)
+    );
+}
+
+#[test]
+fn dictionary_contract() {
+    let p = 2147483647;
+    let d = compiler::program(p, true, 1, 1, false, true);
+    let args = [&4u32.to_le_bytes()[..], &7u32.to_le_bytes()[..]];
+    let code = [2, 1, 16, 129, 128, 1, 1, 0];
+    for i in 0..d.len() {
+        let s = hybrid(&d[..i], &args, &code);
+        assert!(compare(&s, &[], HYBRID, u64::MAX, 41).verdict.is_err());
+        for x in [0, 1, 2, 15, 16, 127, 255] {
+            let mut edited = d.clone();
+            edited[i] = x;
+            compare(&hybrid(&edited, &args, &code), &[], HYBRID, u64::MAX, 41);
+        }
+    }
+    for i in 0..code.len() {
+        for x in 0..=255 {
+            let mut edited = code;
+            edited[i] = x;
+            compare(&hybrid(&d, &args, &edited), &[], HYBRID, u64::MAX, 41);
+        }
+    }
+}
+
+#[test]
+fn activation_contract() {
+    for op in [
+        OpDefineBlocks,
+        OpEvalBlock,
+        OpDefinePlans,
+        OpRegion,
+        OpRegionControl,
+    ] {
+        for mode in ORIGINAL.iter().chain(HYBRID).chain(["ross_region"].iter()) {
+            for active_branch in [false, true] {
+                let branch = if active_branch { OpTrue } else { 0 };
+                let (t, entry) = tx(&[branch, OpIf, op, OpElse, OpTrue, OpEndIf], &[]);
+                let e = &entry;
+                setup!(vm, t, e, u64::MAX, false);
+                vm.bench_mode(mode, 0);
+                let got = vm.execute();
+                if active_branch {
+                    assert!(matches!(got, Err(TxScriptError::InvalidOpcode(_))));
+                } else {
+                    assert_eq!(got, Ok(()));
+                }
+                let w = vm.bench_work();
+                assert_eq!((w.used, w.physical, w.calls, w.reads), (0, 0, 0, 0));
+            }
+        }
+    }
+}
+
+#[test]
+fn unactivated_host_contract() {
+    // A host Gather has no lab budget before activation. Enabling an optimizer
+    // must never activate the additional meter or alter the host verdict.
+    let (t, entry) = tx(&[1, 7, 2, 0, 0, 81, OpGather], &[]);
+    let e = &entry;
+    for mode in ORIGINAL.iter().chain(HYBRID) {
+        setup!(vm, t, e, u64::MAX, false);
+        vm.bench_mode(mode, 0);
+        assert_eq!(vm.execute(), Ok(()));
+        let w = vm.bench_work();
+        assert_eq!((w.used, w.groups, w.reads), (0, 0, 0));
+        setup!(vm, t, e, u64::MAX, true);
+        vm.bench_mode(mode, 0);
+        assert_eq!(
+            vm.execute(),
+            Err(TxScriptError::InvalidState("vector budget".into()))
+        );
+    }
+}
+
+#[test]
+fn shape_contract() {
+    // Initialization, both broadcasts, all selector bits inactive. The virtual
+    // work bound applies even though no arithmetic gates need to execute.
+    fn shape(n: u8, m: usize, gates: u8) -> Observation {
+        let mut d = vec![17, 0, 0, 0, 15, 1, 1, 1, 0, gates];
+        d.extend([0, 0, 0].repeat(gates as usize));
+        d.push(3);
+        let mut code = vec![3, 1, 16, 130, 129, n];
+        let mut rows = m;
+        while rows >= 128 {
+            code.push(rows as u8 | 128);
+            rows >>= 7;
+        }
+        code.extend([rows as u8, 128, 0, 0]);
+        let s = hybrid(
+            &d,
+            &[&1u32.to_le_bytes(), &vec![0; 4 * n as usize], &[]],
+            &code,
+        );
+        compare(&s, &[], HYBRID, u64::MAX, 1 << 36)
+    }
+    let exact = shape(4, 250_000, 26);
+    assert_eq!(exact.verdict, Ok(()));
+    assert_eq!(exact.data[0].len(), 1_000_000);
+    assert_eq!(exact.ticks, 1_000_052);
+    for failed in [
+        shape(1, 250_001, 0),
+        shape(5, 200_001, 0),
+        shape(4, 250_000, 27),
+        shape(64, 1, 0),
+    ] {
+        assert_eq!(
+            failed.verdict,
+            Err(TxScriptError::InvalidState(
+                "invalid arithmetic block".into()
+            ))
+        );
+        assert_eq!(failed.ticks, 0);
+    }
+    assert_eq!(shape(63, 1, 0).verdict, Ok(()));
+}

@@ -15,6 +15,7 @@ fi
 (cd lab/fixtures && sha256sum --quiet -c ../original.sha256 && sha256sum --quiet -c ../fixtures.sha256)
 (cd magnetar/bench && sha256sum --quiet -c ../proofs.sha256)
 bash lab/bench.sh
+if [[ ${1:-} == conformance ]]; then exit 0; fi
 bash lab/measure.sh
 unset CARGO_TARGET_DIR
 bash magnetar/run.sh

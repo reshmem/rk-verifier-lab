@@ -1,28 +1,44 @@
 # Kaspa verifier lab
 
-Open this directory in local Codex. The current Rust work is in `current/`. Start with [the consensus checklist](DETERMINISM.md) and [the benchmark report](current/Benchmark-v3.md). This is an experiment. Consensus equivalence remains unverified.
+**Consensus determinism is mandatory.** The [reference interpreter](current/lab/src/reference.rs) defines the hybrid result. Optimizations are confined to an explicit benchmark build. No consensus release is approved.
 
-## Verify the archive offline
+[Reference rules and worked example](current/REFERENCE.md) · [Checks and gaps](current/CONFORMANCE.md) · [Consensus checklist](DETERMINISM.md)
 
-Python 3.10+ with the standard library is sufficient. Run from the extracted project root.
+## Where V3 lives
+
+[Version 3](current/) runs the V2 bytes. [Fusion](current/lab/src/fusion.rs) executes groups of original script instructions together. [Automatic recognition](current/lab/src/fast.rs) compares a complete program descriptor before trying a native routine. [The V3 benchmark](current/Benchmark-v3.md) describes the archived implementation. The new checks make no speed claim.
+
+## Run the checks
+
+From the project root, use Python 3.10+, Bash, Git, tar, sha256sum, a C toolchain and Rustup. Cargo needs crates.io or a populated cache. The optional model checks use the Z3 command-line tool.
 
 ```bash
-python3 scripts/verify.py
+python3 scripts/verify.py --results-only
+rustup toolchain install 1.95.0 --profile minimal
+bash scripts/benchmark.sh conformance
+python3 scripts/proofs.py
 ```
 
-This checks the distribution hashes and inputs, rebuilds all three current tables from saved samples in a temporary directory, and compares the rendered report with the archived version. It does not execute a verifier. After editing code, use Git to track changes and use `--results-only` to skip the distribution-wide checksum. The report renderer includes fixed commentary tied to the original run. Use it only for that snapshot.
-
-## Run the Rust suite
-
-Use x86-64 Linux with Bash, Git, GNU coreutils, GNU sed, tar, a C build toolchain, Python 3.10+, Rustup and access to crates.io or a populated Cargo cache. macOS users can review and check the archive locally and use a Linux VM or remote Linux host for execution. An emulated run is unsuitable for comparison with the original CPU timings.
+Conformance checks the program identities, the pinned host tests and the same-byte comparisons, including fixed fingerprints. Smoke and full run those checks before measuring. For comparable performance data use one matched full run on native x86-64 Linux. Leave CPU pinning unset on macOS.
 
 ```bash
-rustup toolchain install 1.95.0 --profile minimal
 bash scripts/benchmark.sh smoke
 bash scripts/benchmark.sh full
 ```
 
-Each invocation copies the source into a new directory under `runs/` and rebuilds there. Smoke uses one measured repetition per case. Full uses 101. Both include warmups, negative checks, separate allocator passes and a comparison with the reference cases. Set CPU and WHIR_CPU only if you want to pin to available Linux CPUs. The wrapper prints the destination. The output files are `lab/results/summary.csv`, `paired.csv` and `meters.csv` within each run. The Rust toolchain, build caches and crates.io dependency cache are external. Pinned upstream project snapshots are in each iteration's vendor directory.
+Each benchmark invocation copies the source into a new directory under `runs/` and rebuilds there. Smoke uses one measured repetition per case. Full uses 101. Both include warmups, negative checks, separate allocator passes and a comparison with the reference cases. Set CPU and WHIR_CPU only if you want to pin to available Linux CPUs. The wrapper prints the destination. The output files are `lab/results/summary.csv`, `paired.csv` and `meters.csv` within each run. The Rust toolchain, build caches and crates.io dependency cache are external. Pinned upstream project snapshots are in each iteration's vendor directory.
+
+## Verify the unmodified import
+
+The original distribution checksum list remains pinned to commit `467138b`. To check every original file without touching the working tree, run the following commands.
+
+```bash
+archive=$(mktemp -d)
+git archive 467138b | tar -x -C "$archive"
+(cd "$archive" && python3 scripts/verify.py)
+```
+
+On the development branch, `--results-only` checks the inputs and reconstructs the three saved tables and original report. It does not execute Rust. The archived commentary applies only to the original run.
 
 ## Contents
 

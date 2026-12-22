@@ -16,6 +16,8 @@ pub struct Work {
     pub hits: u64,
     pub groups: u64,
     pub reads: u64,
+    pub reference: bool,
+    pub(crate) control: bool,
     pub auto: bool,
     pub fuse: bool,
     pub physical: u64,
@@ -30,6 +32,8 @@ impl Default for Work {
             hits: 0,
             groups: 0,
             reads: 0,
+            reference: true,
+            control: false,
             auto: false,
             fuse: false,
             physical: 0,
@@ -57,11 +61,12 @@ impl Work {
         {
             return Err(bad());
         }
-        let pairs = n * m;
-        let left = a.div_ceil(if mask { m } else { pairs });
-        let right = b.div_ceil(if mask { pairs } else { n });
-        let w = left.max(right).div_ceil(4) as u64;
-        let cost = (pairs as u64)
+        // Counts can reach 10^6 each before the host field validates shape.
+        let pairs = n as u64 * m as u64;
+        let left = (a as u64).div_ceil(if mask { m as u64 } else { pairs });
+        let right = (b as u64).div_ceil(if mask { pairs } else { n as u64 });
+        let w = left.max(right).div_ceil(4);
+        let cost = pairs
             .checked_mul(w)
             .and_then(|x| x.checked_mul(w))
             .and_then(|x| x.checked_add((a + b + 32) as u64))
@@ -86,7 +91,7 @@ impl Work {
         Ok(())
     }
 }
-// Canonical non-negative small integer literals only. Fall back for all others.
+// Non-negative literals up to four bytes. The pinned host accepts padding.
 fn literal(s: &[u8]) -> Option<(usize, usize)> {
     match *s.first()? {
         0 => Some((0, 1)),
@@ -105,13 +110,32 @@ fn literal(s: &[u8]) -> Option<(usize, usize)> {
     }
 }
 impl<'a, T: VerifiableTransaction, Reused: SigHashReusedValues> TxScriptEngine<'a, T, Reused> {
+    /// Only the measurement build can select a different execution path.
+    #[cfg(feature = "lab-bench")]
     pub fn bench_mode(&mut self, mode: &str, limit: u64) {
+        self.work.control = mode == "ross_region";
+        self.work.reference = !matches!(
+            mode,
+            "ross"
+                | "transparent"
+                | "binary_native"
+                | "v2"
+                | "v2_fused"
+                | "auto"
+                | "v3"
+                | "direct"
+                | "ross_region"
+        );
         self.work.fuse = matches!(
             mode,
             "binary_native" | "transparent" | "v3" | "direct" | "v2_fused"
         );
         self.work.auto = matches!(mode, "binary_native" | "v3" | "direct" | "auto");
         self.work.limit = limit;
+    }
+    #[cfg(feature = "lab-bench")]
+    pub fn bench_guard_used(&mut self, used: u64) {
+        self.work.physical = used;
     }
     pub fn bench_work(&self) -> Work {
         self.work
@@ -148,46 +172,75 @@ impl<'a, T: VerifiableTransaction, Reused: SigHashReusedValues> TxScriptEngine<'
         if self.dstack.len() + self.astack.len() + pushes > MAX_STACK_SIZE {
             return Ok(0);
         }
-        self.num_ops += 1;
-        if self.num_ops > MAX_OPS_PER_SCRIPT {
-            return Err(TxScriptError::TooManyOperations(MAX_OPS_PER_SCRIPT));
+        if self.num_ops >= MAX_OPS_PER_SCRIPT {
+            return Ok(0);
         }
-        self.work.groups += 1;
-        match tag {
-            0x79 => {
-                let x = self
-                    .dstack
-                    .get(self.dstack.len().checked_sub(1 + u).ok_or_else(bad)?)
-                    .ok_or_else(bad)?
-                    .clone();
-                self.dstack.push(x)?;
+        // A failed match must leave even partially consumed operands and
+        // charges to the original opcodes. Stage only counters, never the stack.
+        if tag == 0x7a {
+            if u >= self.dstack.len() {
+                return Ok(0);
             }
-            0x7a => self.dstack.roll(u)?,
+            self.dstack.roll(u)?;
+        } else {
+            let mut work = self.work;
+            let mut meter = self.runtime_resource_meter.clone();
+            let Ok((pop, value)) = self.fused_output(tag, u, v, z, &mut work, &mut meter) else {
+                return Ok(0);
+            };
+            if value.len() > MAX_SCRIPT_ELEMENT_SIZE {
+                return Ok(0);
+            }
+            self.work = work;
+            self.runtime_resource_meter = meter;
+            for _ in 0..pop {
+                self.dstack.pop()?;
+            }
+            self.dstack.push(value)?;
+        }
+        self.num_ops += 1;
+        self.work.groups += 1;
+        // This charge runs after the stack write, including on underfunding.
+        let pushed = self.pop_pushed_bytes();
+        self.runtime_resource_meter
+            .charge_newly_pushed_bytes(pushed)?;
+        Ok(end + 1)
+    }
+
+    fn fused_output(
+        &self,
+        tag: u8,
+        u: usize,
+        v: usize,
+        z: usize,
+        work: &mut Work,
+        meter: &mut runtime_resource_meter::RuntimeResourceMeter,
+    ) -> R<(usize, StackEntry)> {
+        let at = |i: usize| self.dstack.iter().rev().nth(i).ok_or_else(bad);
+        Ok(match tag {
+            0x79 => (0, at(u)?.clone()),
             0xb8 => {
                 let ScriptSource::TxInput { tx, .. } = self.script_source else {
                     return Err(bad());
                 };
-                let x = tx.tx().payload.get(u..v).ok_or_else(bad)?;
-                if x.len() > MAX_SCRIPT_ELEMENT_SIZE {
+                if v.saturating_sub(u) > MAX_SCRIPT_ELEMENT_SIZE {
                     return Err(bad());
                 }
-                self.dstack.push(StackEntry::from_slice(x))?;
+                (
+                    0,
+                    StackEntry::from_slice(tx.tx().payload.get(u..v).ok_or_else(bad)?),
+                )
             }
-            0x7f => {
-                let x = self.dstack.pop()?;
-                self.dstack
-                    .push(StackEntry::from_slice(x.get(u..v).ok_or_else(bad)?))?;
-            }
+            0x7f => (1, StackEntry::from_slice(at(0)?.get(u..v).ok_or_else(bad)?)),
             0xe8 => {
-                let indices = self.dstack.pop()?;
-                let x = self.dstack.pop()?;
+                let indices = at(0)?;
+                let x = at(1)?;
                 let count = indices.len() / 2;
-                self.work.read(count, u)?;
-                self.consume_script_units(ScriptUnits(
+                work.read(count, u)?;
+                meter.consume_script_units(ScriptUnits(
                     GATHER_FIXED_UNITS + GATHER_PER_ELEMENT_UNITS * count as u64,
                 ))?;
-                let y = block::fast::indexed::<0>(&x, &indices, u, false)?;
-                self.dstack.push(y)?;
+                (2, block::fast::indexed::<0>(x, indices, u, false)?)
             }
             0xe1 | 0xea => {
                 let mask = tag == 0xea;
@@ -196,25 +249,27 @@ impl<'a, T: VerifiableTransaction, Reused: SigHashReusedValues> TxScriptEngine<'
                     if u >= 63 {
                         return Err(bad());
                     }
-                    let [q]: [i64; 1] = self.dstack.pop_items()?;
+                    let q = crate::data_stack::deserialize_i64(at(0)?)?;
                     u64::try_from(q).map_err(|_| bad())?
                 } else {
                     0
                 };
-                let b = self.dstack.pop()?;
-                let a = self.dstack.pop()?;
-                self.work.vector(a.len(), b.len(), n, m, mask)?;
+                let depth = usize::from(mask);
+                let b = at(depth)?;
+                let a = at(depth + 1)?;
+                work.vector(a.len(), b.len(), n, m, mask)?;
                 let op = if mask { VecOp::BitProduct } else { VecOp::Dot };
                 let units = self.field.as_ref().ok_or_else(bad)?.vec_units(
                     op,
                     &[a.len(), b.len()],
                     &[n, m],
                 )?;
-                self.consume_script_units(ScriptUnits(units))?;
+                meter.consume_script_units(ScriptUnits(units))?;
                 let f = self.field.as_ref().ok_or_else(bad)?;
-                let out = if self.work.binary != 0 {
-                    let na = if mask { m } else { m * n };
-                    let nb = if mask { m * n } else { n };
+                let out = if work.binary != 0 {
+                    let pairs = m.checked_mul(n).ok_or_else(bad)?;
+                    let na = if mask { m } else { pairs };
+                    let nb = if mask { pairs } else { n };
                     let wa = a.len() / na;
                     let wb = b.len() / nb;
                     let bits = if mask {
@@ -228,31 +283,27 @@ impl<'a, T: VerifiableTransaction, Reused: SigHashReusedValues> TxScriptEngine<'
                     if wa * na != a.len() || wb * nb != b.len() {
                         return Err(bad());
                     }
-                    match (self.work.binary, wa, wb) {
+                    match (work.binary, wa, wb) {
                         (1, 16, 16) => {
-                            self.work.hits += 1;
-                            binary::<u128>(&a, &b, n, m, wa, wb, bits)
+                            work.hits += 1;
+                            binary::<u128>(a, b, n, m, wa, wb, bits)
                         }
                         (2, 8 | 24, 8 | 24) => {
-                            self.work.hits += 1;
-                            binary::<[u64; 3]>(&a, &b, n, m, wa, wb, bits)
+                            work.hits += 1;
+                            binary::<[u64; 3]>(a, b, n, m, wa, wb, bits)
                         }
-                        _ if mask => f.bit_product(&a, &b, q, u as u32, n, m)?,
-                        _ => f.dot(&a, &b, n, m)?,
+                        _ if mask => f.bit_product(a, b, q, u as u32, n, m)?,
+                        _ => f.dot(a, b, n, m)?,
                     }
                 } else if mask {
-                    f.bit_product(&a, &b, q, u as u32, n, m)?
+                    f.bit_product(a, b, q, u as u32, n, m)?
                 } else {
-                    f.dot(&a, &b, n, m)?
+                    f.dot(a, b, n, m)?
                 };
-                self.dstack.push(out.into())?;
+                (2 + depth, out.into())
             }
             _ => return Err(bad()),
-        }
-        let pushed = self.pop_pushed_bytes();
-        self.runtime_resource_meter
-            .charge_newly_pushed_bytes(pushed)?;
-        Ok(end + 1)
+        })
     }
     pub(super) fn execute_fused(&mut self, script: &[u8]) -> R<()> {
         let mut it = script.iter();

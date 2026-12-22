@@ -166,7 +166,7 @@ impl Plan {
             || m == 0
             || n > 1000000
             || m > 1000000
-            || n * m > 1000000
+            || n > 1_000_000 / m
             || 4 * m * self.d > 1000000
             || n * m * (self.virtuals) > 32000000
         {
@@ -360,6 +360,9 @@ pub(crate) fn indexed<const W: usize>(
         if i == u16::MAX {
             v.resize(v.len() + w, 0)
         } else {
+            if i as usize >= src.len() / w {
+                return Err(bad());
+            }
             let off = i as usize * w;
             v.extend_from_slice(src.get(off..off + w).ok_or_else(bad)?)
         }
@@ -483,15 +486,20 @@ impl Machine {
                     if matched.is_some() {
                         work.hits += 1;
                     }
-                    Value::Owned(if let Some(f) = control.or(matched) {
-                        // Matched-host experimental control, original field kernels.
+                    let native = |f: &crate::field::Field| {
                         if mask {
-                            f.bit_product(a, b, q, lo as u32, n, m)?
+                            f.bit_product(a, b, q, lo as u32, n, m)
                         } else {
-                            f.dot(a, b, n, m)?
+                            f.dot(a, b, n, m)
                         }
-                        .into()
+                    };
+                    Value::Owned(if let Some(f) = control {
+                        native(f)?.into()
+                    } else if let Some(out) = matched.and_then(|f| native(f).ok()) {
+                        out.into()
                     } else {
+                        // Only the bytecode evaluator defines a rejection.
+                        // Reuse the debit above, including on a native error.
                         self.run(id, a, b, n, m, q >> lo)?
                     })
                 }
