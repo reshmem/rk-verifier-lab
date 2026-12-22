@@ -1,0 +1,21 @@
+How much ZK verifier logic should Kaspa put in consensus?
+
+I tested Ross’s proposed Dot, Gather and BitProduct opcodes in Rust. My biggest takeaway so far is that we can get most of the Stwo speedup without changing a byte of his scripts.
+
+I tried two ideas. First, the node can recognize common sequences of instructions and execute them together. That’s the “Fused” column below.
+
+Second, proof systems keep changing. What if scripts could describe the field and a small arithmetic circuit? The node could run any supported circuit and use fast Rust code for patterns it recognizes. This hybrid draws on Ethereum’s EIP-6690 proposal (EVMMAX), Cairo circuits and Simplicity’s jets.
+
+Stwo verification in ms · same proofs
+Median of 101 runs per case
+
+Queries    Ross    Fused   Hybrid
+     15    3.58     2.66     2.34
+     21    4.95     3.66     3.23
+     70   19.96    14.11    12.72
+
+Fusion cut verification time by 26–29%. The hybrid cut another 10–12%. Its scripts were about 3% smaller than Ross’s, while peak heap ranged from 1% lower to 14% higher. On a full RISC Zero receipt, all three were effectively tied.
+
+I’d test fusion in Kaspa first. The hybrid needs consensus rules for evaluating and pricing circuits, plus a compiler to generate them. The payoff would be supporting new verifiers without a hard fork whenever their math fits.
+
+https://eips.ethereum.org/EIPS/eip-6690

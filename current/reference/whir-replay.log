@@ -1,0 +1,64 @@
+    Finished `release` profile [optimized] target(s) in 0.36s
+     Running tests/hybrid_time.rs (./../../v3/rk/target/release/deps/hybrid_time-b3e47c4330ba241c)
+
+running 1 test
+test run ... building r0-Tower-poly
+r0-Tower-poly,ross,65313,211856,5,5,7
+r0-Tower-poly,transparent,65313,211856,5,5,7
+r0-Tower-poly,v2,65541,211856,5,5,7
+r0-Tower-poly,v2_fused,65541,211856,5,5,7
+r0-Tower-poly,auto,65541,211856,5,5,7
+r0-Tower-poly,v3,65541,211856,5,5,7
+r0-Tower-poly,ross_region,65541,211856,5,5,7
+building whir-Deg4
+whir-Deg4,ross,100,16864,3,0,3
+whir-Deg4,transparent,100,16864,3,0,3
+whir-Deg4,v2,280,16864,3,0,3
+whir-Deg4,v2_fused,280,16864,3,0,3
+whir-Deg4,auto,280,16864,3,0,3
+whir-Deg4,v3,280,16864,3,0,3
+whir-Deg4,ross_region,280,16864,3,0,3
+building whir-Tower
+whir-Tower,ross,109,16864,3,0,3
+whir-Tower,transparent,109,16864,3,0,3
+whir-Tower,v2,289,16864,3,0,3
+whir-Tower,v2_fused,289,16864,3,0,3
+whir-Tower,auto,289,16864,3,0,3
+whir-Tower,v3,289,16864,3,0,3
+whir-Tower,ross_region,289,16864,3,0,3
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 23.89s
+
+    Finished `release` profile [optimized] target(s) in 0.62s
+     Running tests/hybrid_mem.rs (./../../v3/rk/target/release/deps/hybrid_mem-8328983d64e4344c)
+
+running 1 test
+test run ... building r0-Tower-poly
+r0-Tower-poly,ross,65313,211856,5,5,7
+r0-Tower-poly,transparent,65313,211856,5,5,7
+r0-Tower-poly,v2,65541,211856,5,5,7
+r0-Tower-poly,v2_fused,65541,211856,5,5,7
+r0-Tower-poly,auto,65541,211856,5,5,7
+r0-Tower-poly,v3,65541,211856,5,5,7
+r0-Tower-poly,ross_region,65541,211856,5,5,7
+building whir-Deg4
+whir-Deg4,ross,100,16864,3,0,3
+whir-Deg4,transparent,100,16864,3,0,3
+whir-Deg4,v2,280,16864,3,0,3
+whir-Deg4,v2_fused,280,16864,3,0,3
+whir-Deg4,auto,280,16864,3,0,3
+whir-Deg4,v3,280,16864,3,0,3
+whir-Deg4,ross_region,280,16864,3,0,3
+building whir-Tower
+whir-Tower,ross,109,16864,3,0,3
+whir-Tower,transparent,109,16864,3,0,3
+whir-Tower,v2,289,16864,3,0,3
+whir-Tower,v2_fused,289,16864,3,0,3
+whir-Tower,auto,289,16864,3,0,3
+whir-Tower,v3,289,16864,3,0,3
+whir-Tower,ross_region,289,16864,3,0,3
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 2.58s
+

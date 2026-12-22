@@ -1,0 +1,530 @@
+pq.tar.gz: OK
+rk.tar.gz: OK
+   Compiling kaspa-txscript v2.1.0 (.//rk/crypto/txscript)
+    Finished `release` profile [optimized] target(s) in 7.06s
+  Executable tests/hybrid_mem.rs (target/release/deps/hybrid_mem-8328983d64e4344c)
+  Executable tests/hybrid_time.rs (target/release/deps/hybrid_time-b3e47c4330ba241c)
+    Finished `release` profile [optimized] target(s) in 0.29s
+     Running tests/hybrid_time.rs (target/release/deps/hybrid_time-b3e47c4330ba241c)
+
+running 2 tests
+test block_contract ... ok
+test v2_contract ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.01s
+
+    Finished `release` profile [optimized] target(s) in 0.34s
+     Running tests/hybrid_time.rs (target/release/deps/hybrid_time-b3e47c4330ba241c)
+
+running 1 test
+test run ... r0-Deg4-deep,ross,930,5519,13,3,8
+r0-Deg4-deep,hybrid_gather,1298,5519,13,3,8
+r0-Deg4-deep,hybrid,2532,5519,13,3,8
+r0-Deg4-deep,ross_no_gather,2164,5519,13,3,8
+r0-Deg4-deep,v2,1074,5519,13,3,8
+r0-Deg4-deep,ross_region,1074,5519,13,3,8
+r0-Deg4-evalu,ross,2149,20592,22,1,22
+r0-Deg4-evalu,hybrid_gather,2342,20592,22,1,22
+r0-Deg4-evalu,hybrid,6455,20592,22,1,22
+r0-Deg4-evalu,ross_no_gather,6262,20592,22,1,22
+r0-Deg4-evalu,v2,2314,20592,22,1,22
+r0-Deg4-evalu,ross_region,2314,20592,22,1,22
+r0-Deg4-final,ross,163,1042,7,1,3
+r0-Deg4-final,hybrid_gather,252,1042,7,1,3
+r0-Deg4-final,hybrid,252,1042,7,1,3
+r0-Deg4-final,ross_no_gather,163,1042,7,1,3
+r0-Deg4-final,v2,265,1042,7,1,3
+r0-Deg4-final,ross_region,265,1042,7,1,3
+r0-Deg4-fold0,ross,1384,307,6,1,5
+r0-Deg4-fold0,hybrid_gather,1587,307,6,1,5
+r0-Deg4-fold0,hybrid,1898,307,6,1,5
+r0-Deg4-fold0,ross_no_gather,1695,307,6,1,5
+r0-Deg4-fold0,v2,1544,307,6,1,5
+r0-Deg4-fold0,ross_region,1544,307,6,1,5
+r0-Deg4-fold1,ross,1366,307,6,1,5
+r0-Deg4-fold1,hybrid_gather,1569,307,6,1,5
+r0-Deg4-fold1,hybrid,1880,307,6,1,5
+r0-Deg4-fold1,ross_no_gather,1677,307,6,1,5
+r0-Deg4-fold1,v2,1525,307,6,1,5
+r0-Deg4-fold1,ross_region,1525,307,6,1,5
+r0-Deg4-fold2,ross,1350,306,6,1,5
+r0-Deg4-fold2,hybrid_gather,1553,306,6,1,5
+r0-Deg4-fold2,hybrid,1864,306,6,1,5
+r0-Deg4-fold2,ross_no_gather,1661,306,6,1,5
+r0-Deg4-fold2,v2,1509,306,6,1,5
+r0-Deg4-fold2,ross_region,1509,306,6,1,5
+r0-Deg4-poly,ross,65304,211856,5,5,7
+r0-Deg4-poly,hybrid_gather,65661,211856,5,5,7
+r0-Deg4-poly,hybrid,286590,211856,5,5,7
+r0-Deg4-poly,ross_no_gather,286233,211856,5,5,7
+r0-Deg4-poly,v2,65532,211856,5,5,7
+r0-Deg4-poly,ross_region,65532,211856,5,5,7
+r0-Tower-deep,ross,939,5519,13,3,8
+r0-Tower-deep,hybrid_gather,1307,5519,13,3,8
+r0-Tower-deep,hybrid,2541,5519,13,3,8
+r0-Tower-deep,ross_no_gather,2173,5519,13,3,8
+r0-Tower-deep,v2,1083,5519,13,3,8
+r0-Tower-deep,ross_region,1083,5519,13,3,8
+r0-Tower-evalu,ross,2158,20592,22,1,22
+r0-Tower-evalu,hybrid_gather,2351,20592,22,1,22
+r0-Tower-evalu,hybrid,6464,20592,22,1,22
+r0-Tower-evalu,ross_no_gather,6271,20592,22,1,22
+r0-Tower-evalu,v2,2323,20592,22,1,22
+r0-Tower-evalu,ross_region,2323,20592,22,1,22
+r0-Tower-final,ross,172,1042,7,1,3
+r0-Tower-final,hybrid_gather,261,1042,7,1,3
+r0-Tower-final,hybrid,261,1042,7,1,3
+r0-Tower-final,ross_no_gather,172,1042,7,1,3
+r0-Tower-final,v2,274,1042,7,1,3
+r0-Tower-final,ross_region,274,1042,7,1,3
+r0-Tower-fold0,ross,1393,307,6,1,5
+r0-Tower-fold0,hybrid_gather,1596,307,6,1,5
+r0-Tower-fold0,hybrid,1907,307,6,1,5
+r0-Tower-fold0,ross_no_gather,1704,307,6,1,5
+r0-Tower-fold0,v2,1553,307,6,1,5
+r0-Tower-fold0,ross_region,1553,307,6,1,5
+r0-Tower-fold1,ross,1375,307,6,1,5
+r0-Tower-fold1,hybrid_gather,1578,307,6,1,5
+r0-Tower-fold1,hybrid,1889,307,6,1,5
+r0-Tower-fold1,ross_no_gather,1686,307,6,1,5
+r0-Tower-fold1,v2,1534,307,6,1,5
+r0-Tower-fold1,ross_region,1534,307,6,1,5
+r0-Tower-fold2,ross,1359,306,6,1,5
+r0-Tower-fold2,hybrid_gather,1562,306,6,1,5
+r0-Tower-fold2,hybrid,1873,306,6,1,5
+r0-Tower-fold2,ross_no_gather,1670,306,6,1,5
+r0-Tower-fold2,v2,1518,306,6,1,5
+r0-Tower-fold2,ross_region,1518,306,6,1,5
+r0-Tower-poly,ross,65313,211856,5,5,7
+r0-Tower-poly,hybrid_gather,65670,211856,5,5,7
+r0-Tower-poly,hybrid,286599,211856,5,5,7
+r0-Tower-poly,ross_no_gather,286242,211856,5,5,7
+r0-Tower-poly,v2,65541,211856,5,5,7
+r0-Tower-poly,ross_region,65541,211856,5,5,7
+stwo-15,ross,64617,134256,577,729,6
+stwo-15,hybrid_gather,66402,134256,577,729,6
+stwo-15,hybrid,155119,134256,577,729,6
+stwo-15,ross_no_gather,153334,134256,577,729,6
+stwo-15,v2,62938,134256,577,729,6
+stwo-15,ross_region,62938,134256,577,729,6
+stwo-21,ross,82134,184808,769,1011,6
+stwo-21,hybrid_gather,84393,184808,769,1011,6
+stwo-21,hybrid,186673,184808,769,1011,6
+stwo-21,ross_no_gather,184414,184808,769,1011,6
+stwo-21,v2,79620,184808,769,1011,6
+stwo-21,ross_region,79620,184808,769,1011,6
+stwo-70,ross,254676,860264,3037,3594,6
+stwo-70,hybrid_gather,261786,860264,3037,3594,6
+stwo-70,hybrid,357327,860264,3037,3594,6
+stwo-70,ross_no_gather,350217,860264,3037,3594,6
+stwo-70,v2,248145,860264,3037,3594,6
+stwo-70,ross_region,248145,860264,3037,3594,6
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 53.92s
+
+    Finished `release` profile [optimized] target(s) in 0.42s
+     Running tests/hybrid_mem.rs (target/release/deps/hybrid_mem-8328983d64e4344c)
+
+running 1 test
+test run ... r0-Deg4-deep,ross,930,5519,13,3,8
+r0-Deg4-deep,hybrid_gather,1298,5519,13,3,8
+r0-Deg4-deep,hybrid,2532,5519,13,3,8
+r0-Deg4-deep,ross_no_gather,2164,5519,13,3,8
+r0-Deg4-deep,v2,1074,5519,13,3,8
+r0-Deg4-deep,ross_region,1074,5519,13,3,8
+r0-Deg4-evalu,ross,2149,20592,22,1,22
+r0-Deg4-evalu,hybrid_gather,2342,20592,22,1,22
+r0-Deg4-evalu,hybrid,6455,20592,22,1,22
+r0-Deg4-evalu,ross_no_gather,6262,20592,22,1,22
+r0-Deg4-evalu,v2,2314,20592,22,1,22
+r0-Deg4-evalu,ross_region,2314,20592,22,1,22
+r0-Deg4-final,ross,163,1042,7,1,3
+r0-Deg4-final,hybrid_gather,252,1042,7,1,3
+r0-Deg4-final,hybrid,252,1042,7,1,3
+r0-Deg4-final,ross_no_gather,163,1042,7,1,3
+r0-Deg4-final,v2,265,1042,7,1,3
+r0-Deg4-final,ross_region,265,1042,7,1,3
+r0-Deg4-fold0,ross,1384,307,6,1,5
+r0-Deg4-fold0,hybrid_gather,1587,307,6,1,5
+r0-Deg4-fold0,hybrid,1898,307,6,1,5
+r0-Deg4-fold0,ross_no_gather,1695,307,6,1,5
+r0-Deg4-fold0,v2,1544,307,6,1,5
+r0-Deg4-fold0,ross_region,1544,307,6,1,5
+r0-Deg4-fold1,ross,1366,307,6,1,5
+r0-Deg4-fold1,hybrid_gather,1569,307,6,1,5
+r0-Deg4-fold1,hybrid,1880,307,6,1,5
+r0-Deg4-fold1,ross_no_gather,1677,307,6,1,5
+r0-Deg4-fold1,v2,1525,307,6,1,5
+r0-Deg4-fold1,ross_region,1525,307,6,1,5
+r0-Deg4-fold2,ross,1350,306,6,1,5
+r0-Deg4-fold2,hybrid_gather,1553,306,6,1,5
+r0-Deg4-fold2,hybrid,1864,306,6,1,5
+r0-Deg4-fold2,ross_no_gather,1661,306,6,1,5
+r0-Deg4-fold2,v2,1509,306,6,1,5
+r0-Deg4-fold2,ross_region,1509,306,6,1,5
+r0-Deg4-poly,ross,65304,211856,5,5,7
+r0-Deg4-poly,hybrid_gather,65661,211856,5,5,7
+r0-Deg4-poly,hybrid,286590,211856,5,5,7
+r0-Deg4-poly,ross_no_gather,286233,211856,5,5,7
+r0-Deg4-poly,v2,65532,211856,5,5,7
+r0-Deg4-poly,ross_region,65532,211856,5,5,7
+r0-Tower-deep,ross,939,5519,13,3,8
+r0-Tower-deep,hybrid_gather,1307,5519,13,3,8
+r0-Tower-deep,hybrid,2541,5519,13,3,8
+r0-Tower-deep,ross_no_gather,2173,5519,13,3,8
+r0-Tower-deep,v2,1083,5519,13,3,8
+r0-Tower-deep,ross_region,1083,5519,13,3,8
+r0-Tower-evalu,ross,2158,20592,22,1,22
+r0-Tower-evalu,hybrid_gather,2351,20592,22,1,22
+r0-Tower-evalu,hybrid,6464,20592,22,1,22
+r0-Tower-evalu,ross_no_gather,6271,20592,22,1,22
+r0-Tower-evalu,v2,2323,20592,22,1,22
+r0-Tower-evalu,ross_region,2323,20592,22,1,22
+r0-Tower-final,ross,172,1042,7,1,3
+r0-Tower-final,hybrid_gather,261,1042,7,1,3
+r0-Tower-final,hybrid,261,1042,7,1,3
+r0-Tower-final,ross_no_gather,172,1042,7,1,3
+r0-Tower-final,v2,274,1042,7,1,3
+r0-Tower-final,ross_region,274,1042,7,1,3
+r0-Tower-fold0,ross,1393,307,6,1,5
+r0-Tower-fold0,hybrid_gather,1596,307,6,1,5
+r0-Tower-fold0,hybrid,1907,307,6,1,5
+r0-Tower-fold0,ross_no_gather,1704,307,6,1,5
+r0-Tower-fold0,v2,1553,307,6,1,5
+r0-Tower-fold0,ross_region,1553,307,6,1,5
+r0-Tower-fold1,ross,1375,307,6,1,5
+r0-Tower-fold1,hybrid_gather,1578,307,6,1,5
+r0-Tower-fold1,hybrid,1889,307,6,1,5
+r0-Tower-fold1,ross_no_gather,1686,307,6,1,5
+r0-Tower-fold1,v2,1534,307,6,1,5
+r0-Tower-fold1,ross_region,1534,307,6,1,5
+r0-Tower-fold2,ross,1359,306,6,1,5
+r0-Tower-fold2,hybrid_gather,1562,306,6,1,5
+r0-Tower-fold2,hybrid,1873,306,6,1,5
+r0-Tower-fold2,ross_no_gather,1670,306,6,1,5
+r0-Tower-fold2,v2,1518,306,6,1,5
+r0-Tower-fold2,ross_region,1518,306,6,1,5
+r0-Tower-poly,ross,65313,211856,5,5,7
+r0-Tower-poly,hybrid_gather,65670,211856,5,5,7
+r0-Tower-poly,hybrid,286599,211856,5,5,7
+r0-Tower-poly,ross_no_gather,286242,211856,5,5,7
+r0-Tower-poly,v2,65541,211856,5,5,7
+r0-Tower-poly,ross_region,65541,211856,5,5,7
+stwo-15,ross,64617,134256,577,729,6
+stwo-15,hybrid_gather,66402,134256,577,729,6
+stwo-15,hybrid,155119,134256,577,729,6
+stwo-15,ross_no_gather,153334,134256,577,729,6
+stwo-15,v2,62938,134256,577,729,6
+stwo-15,ross_region,62938,134256,577,729,6
+stwo-21,ross,82134,184808,769,1011,6
+stwo-21,hybrid_gather,84393,184808,769,1011,6
+stwo-21,hybrid,186673,184808,769,1011,6
+stwo-21,ross_no_gather,184414,184808,769,1011,6
+stwo-21,v2,79620,184808,769,1011,6
+stwo-21,ross_region,79620,184808,769,1011,6
+stwo-70,ross,254676,860264,3037,3594,6
+stwo-70,hybrid_gather,261786,860264,3037,3594,6
+stwo-70,hybrid,357327,860264,3037,3594,6
+stwo-70,ross_no_gather,350217,860264,3037,3594,6
+stwo-70,v2,248145,860264,3037,3594,6
+stwo-70,ross_region,248145,860264,3037,3594,6
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 6.79s
+
+    Finished `release` profile [optimized] target(s) in 0.28s
+     Running tests/hybrid_time.rs (target/release/deps/hybrid_time-b3e47c4330ba241c)
+
+running 1 test
+test run ... r0-Deg4-deep,ross,930,5519,13,3,8
+r0-Deg4-deep,hybrid_gather,1298,5519,13,3,8
+r0-Deg4-deep,hybrid,2532,5519,13,3,8
+r0-Deg4-deep,ross_no_gather,2164,5519,13,3,8
+r0-Deg4-deep,v2,1074,5519,13,3,8
+r0-Deg4-deep,ross_region,1074,5519,13,3,8
+r0-Deg4-evalu,ross,2149,20592,22,1,22
+r0-Deg4-evalu,hybrid_gather,2342,20592,22,1,22
+r0-Deg4-evalu,hybrid,6455,20592,22,1,22
+r0-Deg4-evalu,ross_no_gather,6262,20592,22,1,22
+r0-Deg4-evalu,v2,2314,20592,22,1,22
+r0-Deg4-evalu,ross_region,2314,20592,22,1,22
+r0-Deg4-final,ross,163,1042,7,1,3
+r0-Deg4-final,hybrid_gather,252,1042,7,1,3
+r0-Deg4-final,hybrid,252,1042,7,1,3
+r0-Deg4-final,ross_no_gather,163,1042,7,1,3
+r0-Deg4-final,v2,265,1042,7,1,3
+r0-Deg4-final,ross_region,265,1042,7,1,3
+r0-Deg4-fold0,ross,1384,307,6,1,5
+r0-Deg4-fold0,hybrid_gather,1587,307,6,1,5
+r0-Deg4-fold0,hybrid,1898,307,6,1,5
+r0-Deg4-fold0,ross_no_gather,1695,307,6,1,5
+r0-Deg4-fold0,v2,1544,307,6,1,5
+r0-Deg4-fold0,ross_region,1544,307,6,1,5
+r0-Deg4-fold1,ross,1366,307,6,1,5
+r0-Deg4-fold1,hybrid_gather,1569,307,6,1,5
+r0-Deg4-fold1,hybrid,1880,307,6,1,5
+r0-Deg4-fold1,ross_no_gather,1677,307,6,1,5
+r0-Deg4-fold1,v2,1525,307,6,1,5
+r0-Deg4-fold1,ross_region,1525,307,6,1,5
+r0-Deg4-fold2,ross,1350,306,6,1,5
+r0-Deg4-fold2,hybrid_gather,1553,306,6,1,5
+r0-Deg4-fold2,hybrid,1864,306,6,1,5
+r0-Deg4-fold2,ross_no_gather,1661,306,6,1,5
+r0-Deg4-fold2,v2,1509,306,6,1,5
+r0-Deg4-fold2,ross_region,1509,306,6,1,5
+r0-Deg4-poly,ross,65304,211856,5,5,7
+r0-Deg4-poly,hybrid_gather,65661,211856,5,5,7
+r0-Deg4-poly,hybrid,286590,211856,5,5,7
+r0-Deg4-poly,ross_no_gather,286233,211856,5,5,7
+r0-Deg4-poly,v2,65532,211856,5,5,7
+r0-Deg4-poly,ross_region,65532,211856,5,5,7
+r0-Tower-deep,ross,939,5519,13,3,8
+r0-Tower-deep,hybrid_gather,1307,5519,13,3,8
+r0-Tower-deep,hybrid,2541,5519,13,3,8
+r0-Tower-deep,ross_no_gather,2173,5519,13,3,8
+r0-Tower-deep,v2,1083,5519,13,3,8
+r0-Tower-deep,ross_region,1083,5519,13,3,8
+r0-Tower-evalu,ross,2158,20592,22,1,22
+r0-Tower-evalu,hybrid_gather,2351,20592,22,1,22
+r0-Tower-evalu,hybrid,6464,20592,22,1,22
+r0-Tower-evalu,ross_no_gather,6271,20592,22,1,22
+r0-Tower-evalu,v2,2323,20592,22,1,22
+r0-Tower-evalu,ross_region,2323,20592,22,1,22
+r0-Tower-final,ross,172,1042,7,1,3
+r0-Tower-final,hybrid_gather,261,1042,7,1,3
+r0-Tower-final,hybrid,261,1042,7,1,3
+r0-Tower-final,ross_no_gather,172,1042,7,1,3
+r0-Tower-final,v2,274,1042,7,1,3
+r0-Tower-final,ross_region,274,1042,7,1,3
+r0-Tower-fold0,ross,1393,307,6,1,5
+r0-Tower-fold0,hybrid_gather,1596,307,6,1,5
+r0-Tower-fold0,hybrid,1907,307,6,1,5
+r0-Tower-fold0,ross_no_gather,1704,307,6,1,5
+r0-Tower-fold0,v2,1553,307,6,1,5
+r0-Tower-fold0,ross_region,1553,307,6,1,5
+r0-Tower-fold1,ross,1375,307,6,1,5
+r0-Tower-fold1,hybrid_gather,1578,307,6,1,5
+r0-Tower-fold1,hybrid,1889,307,6,1,5
+r0-Tower-fold1,ross_no_gather,1686,307,6,1,5
+r0-Tower-fold1,v2,1534,307,6,1,5
+r0-Tower-fold1,ross_region,1534,307,6,1,5
+r0-Tower-fold2,ross,1359,306,6,1,5
+r0-Tower-fold2,hybrid_gather,1562,306,6,1,5
+r0-Tower-fold2,hybrid,1873,306,6,1,5
+r0-Tower-fold2,ross_no_gather,1670,306,6,1,5
+r0-Tower-fold2,v2,1518,306,6,1,5
+r0-Tower-fold2,ross_region,1518,306,6,1,5
+r0-Tower-poly,ross,65313,211856,5,5,7
+r0-Tower-poly,hybrid_gather,65670,211856,5,5,7
+r0-Tower-poly,hybrid,286599,211856,5,5,7
+r0-Tower-poly,ross_no_gather,286242,211856,5,5,7
+r0-Tower-poly,v2,65541,211856,5,5,7
+r0-Tower-poly,ross_region,65541,211856,5,5,7
+stwo-15,ross,64617,134256,577,729,6
+stwo-15,hybrid_gather,66402,134256,577,729,6
+stwo-15,hybrid,155119,134256,577,729,6
+stwo-15,ross_no_gather,153334,134256,577,729,6
+stwo-15,v2,62938,134256,577,729,6
+stwo-15,ross_region,62938,134256,577,729,6
+stwo-21,ross,82134,184808,769,1011,6
+stwo-21,hybrid_gather,84393,184808,769,1011,6
+stwo-21,hybrid,186673,184808,769,1011,6
+stwo-21,ross_no_gather,184414,184808,769,1011,6
+stwo-21,v2,79620,184808,769,1011,6
+stwo-21,ross_region,79620,184808,769,1011,6
+stwo-70,ross,254676,860264,3037,3594,6
+stwo-70,hybrid_gather,261786,860264,3037,3594,6
+stwo-70,hybrid,357327,860264,3037,3594,6
+stwo-70,ross_no_gather,350217,860264,3037,3594,6
+stwo-70,v2,248145,860264,3037,3594,6
+stwo-70,ross_region,248145,860264,3037,3594,6
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 29.02s
+
+    Finished `release` profile [optimized] target(s) in 0.27s
+     Running tests/hybrid_mem.rs (target/release/deps/hybrid_mem-8328983d64e4344c)
+
+running 1 test
+test run ... r0-Deg4-deep,ross,930,5519,13,3,8
+r0-Deg4-deep,hybrid_gather,1298,5519,13,3,8
+r0-Deg4-deep,hybrid,2532,5519,13,3,8
+r0-Deg4-deep,ross_no_gather,2164,5519,13,3,8
+r0-Deg4-deep,v2,1074,5519,13,3,8
+r0-Deg4-deep,ross_region,1074,5519,13,3,8
+r0-Deg4-evalu,ross,2149,20592,22,1,22
+r0-Deg4-evalu,hybrid_gather,2342,20592,22,1,22
+r0-Deg4-evalu,hybrid,6455,20592,22,1,22
+r0-Deg4-evalu,ross_no_gather,6262,20592,22,1,22
+r0-Deg4-evalu,v2,2314,20592,22,1,22
+r0-Deg4-evalu,ross_region,2314,20592,22,1,22
+r0-Deg4-final,ross,163,1042,7,1,3
+r0-Deg4-final,hybrid_gather,252,1042,7,1,3
+r0-Deg4-final,hybrid,252,1042,7,1,3
+r0-Deg4-final,ross_no_gather,163,1042,7,1,3
+r0-Deg4-final,v2,265,1042,7,1,3
+r0-Deg4-final,ross_region,265,1042,7,1,3
+r0-Deg4-fold0,ross,1384,307,6,1,5
+r0-Deg4-fold0,hybrid_gather,1587,307,6,1,5
+r0-Deg4-fold0,hybrid,1898,307,6,1,5
+r0-Deg4-fold0,ross_no_gather,1695,307,6,1,5
+r0-Deg4-fold0,v2,1544,307,6,1,5
+r0-Deg4-fold0,ross_region,1544,307,6,1,5
+r0-Deg4-fold1,ross,1366,307,6,1,5
+r0-Deg4-fold1,hybrid_gather,1569,307,6,1,5
+r0-Deg4-fold1,hybrid,1880,307,6,1,5
+r0-Deg4-fold1,ross_no_gather,1677,307,6,1,5
+r0-Deg4-fold1,v2,1525,307,6,1,5
+r0-Deg4-fold1,ross_region,1525,307,6,1,5
+r0-Deg4-fold2,ross,1350,306,6,1,5
+r0-Deg4-fold2,hybrid_gather,1553,306,6,1,5
+r0-Deg4-fold2,hybrid,1864,306,6,1,5
+r0-Deg4-fold2,ross_no_gather,1661,306,6,1,5
+r0-Deg4-fold2,v2,1509,306,6,1,5
+r0-Deg4-fold2,ross_region,1509,306,6,1,5
+r0-Deg4-poly,ross,65304,211856,5,5,7
+r0-Deg4-poly,hybrid_gather,65661,211856,5,5,7
+r0-Deg4-poly,hybrid,286590,211856,5,5,7
+r0-Deg4-poly,ross_no_gather,286233,211856,5,5,7
+r0-Deg4-poly,v2,65532,211856,5,5,7
+r0-Deg4-poly,ross_region,65532,211856,5,5,7
+r0-Tower-deep,ross,939,5519,13,3,8
+r0-Tower-deep,hybrid_gather,1307,5519,13,3,8
+r0-Tower-deep,hybrid,2541,5519,13,3,8
+r0-Tower-deep,ross_no_gather,2173,5519,13,3,8
+r0-Tower-deep,v2,1083,5519,13,3,8
+r0-Tower-deep,ross_region,1083,5519,13,3,8
+r0-Tower-evalu,ross,2158,20592,22,1,22
+r0-Tower-evalu,hybrid_gather,2351,20592,22,1,22
+r0-Tower-evalu,hybrid,6464,20592,22,1,22
+r0-Tower-evalu,ross_no_gather,6271,20592,22,1,22
+r0-Tower-evalu,v2,2323,20592,22,1,22
+r0-Tower-evalu,ross_region,2323,20592,22,1,22
+r0-Tower-final,ross,172,1042,7,1,3
+r0-Tower-final,hybrid_gather,261,1042,7,1,3
+r0-Tower-final,hybrid,261,1042,7,1,3
+r0-Tower-final,ross_no_gather,172,1042,7,1,3
+r0-Tower-final,v2,274,1042,7,1,3
+r0-Tower-final,ross_region,274,1042,7,1,3
+r0-Tower-fold0,ross,1393,307,6,1,5
+r0-Tower-fold0,hybrid_gather,1596,307,6,1,5
+r0-Tower-fold0,hybrid,1907,307,6,1,5
+r0-Tower-fold0,ross_no_gather,1704,307,6,1,5
+r0-Tower-fold0,v2,1553,307,6,1,5
+r0-Tower-fold0,ross_region,1553,307,6,1,5
+r0-Tower-fold1,ross,1375,307,6,1,5
+r0-Tower-fold1,hybrid_gather,1578,307,6,1,5
+r0-Tower-fold1,hybrid,1889,307,6,1,5
+r0-Tower-fold1,ross_no_gather,1686,307,6,1,5
+r0-Tower-fold1,v2,1534,307,6,1,5
+r0-Tower-fold1,ross_region,1534,307,6,1,5
+r0-Tower-fold2,ross,1359,306,6,1,5
+r0-Tower-fold2,hybrid_gather,1562,306,6,1,5
+r0-Tower-fold2,hybrid,1873,306,6,1,5
+r0-Tower-fold2,ross_no_gather,1670,306,6,1,5
+r0-Tower-fold2,v2,1518,306,6,1,5
+r0-Tower-fold2,ross_region,1518,306,6,1,5
+r0-Tower-poly,ross,65313,211856,5,5,7
+r0-Tower-poly,hybrid_gather,65670,211856,5,5,7
+r0-Tower-poly,hybrid,286599,211856,5,5,7
+r0-Tower-poly,ross_no_gather,286242,211856,5,5,7
+r0-Tower-poly,v2,65541,211856,5,5,7
+r0-Tower-poly,ross_region,65541,211856,5,5,7
+stwo-15,ross,64617,134256,577,729,6
+stwo-15,hybrid_gather,66402,134256,577,729,6
+stwo-15,hybrid,155119,134256,577,729,6
+stwo-15,ross_no_gather,153334,134256,577,729,6
+stwo-15,v2,62938,134256,577,729,6
+stwo-15,ross_region,62938,134256,577,729,6
+stwo-21,ross,82134,184808,769,1011,6
+stwo-21,hybrid_gather,84393,184808,769,1011,6
+stwo-21,hybrid,186673,184808,769,1011,6
+stwo-21,ross_no_gather,184414,184808,769,1011,6
+stwo-21,v2,79620,184808,769,1011,6
+stwo-21,ross_region,79620,184808,769,1011,6
+stwo-70,ross,254676,860264,3037,3594,6
+stwo-70,hybrid_gather,261786,860264,3037,3594,6
+stwo-70,hybrid,357327,860264,3037,3594,6
+stwo-70,ross_no_gather,350217,860264,3037,3594,6
+stwo-70,v2,248145,860264,3037,3594,6
+stwo-70,ross_region,248145,860264,3037,3594,6
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 6.43s
+
+default r0-live ross_region 22974.092 0.9881 1054044 65541
+default r0-live native 22596.143 0.9718 233105 0
+default r0-live ross 23251.176 1.0 1031881 65313
+default r0-live hybrid_gather 23758.104 1.0218 1098527 65670
+default r0-live hybrid 34165.009 1.4694 1763660 286599
+default r0-live ross_no_gather 33556.614 1.4432 1762552 286242
+default r0-live v2 23484.526 1.01 902221 65541
+default r0-Deg4-poly ross_region 1437.453 1.0149 931138 65532
+default r0-Deg4-poly ross 1416.322 1.0 913152 65304
+default r0-Deg4-poly hybrid_gather 1047.319 0.7395 802819 65661
+default r0-Deg4-poly hybrid 10584.087 7.4729 1247023 286590
+default r0-Deg4-poly ross_no_gather 11087.351 7.8283 1373600 286233
+default r0-Deg4-poly v2 945.066 0.6673 541106 65532
+default r0-Tower-poly ross_region 640.049 0.952 758609 65541
+default r0-Tower-poly ross 672.317 1.0 736676 65313
+default r0-Tower-poly hybrid_gather 1064.084 1.5827 802963 65670
+default r0-Tower-poly hybrid 10746.149 15.9838 1247167 286599
+default r0-Tower-poly ross_no_gather 10382.544 15.4429 1246416 286242
+default r0-Tower-poly v2 953.468 1.4182 606786 65541
+default stwo-15 ross_region 2535.672 0.742 151553 62938
+default stwo-15 ross 3417.471 1.0 137336 64617
+default stwo-15 hybrid_gather 4140.268 1.2115 204163 66402
+default stwo-15 hybrid 9836.657 2.8783 417471 155119
+default stwo-15 ross_no_gather 9012.345 2.6371 415686 153334
+default stwo-15 v2 2981.656 0.8725 149969 62938
+default stwo-21 ross_region 3917.823 0.7106 217089 79620
+default stwo-21 ross 5513.203 1.0 213414 82134
+default stwo-21 hybrid_gather 6642.803 1.2049 215673 84393
+default stwo-21 hybrid 14365.32 2.6056 449025 186673
+default stwo-21 ross_no_gather 13137.813 2.383 446766 184414
+default stwo-21 v2 4601.652 0.8347 215505 79620
+default stwo-70 ross_region 14823.691 0.7384 510497 248145
+default stwo-70 ross 20076.04 1.0 517028 254676
+default stwo-70 hybrid_gather 22061.935 1.0989 524138 261786
+default stwo-70 hybrid 28924.11 1.4407 881823 357327
+default stwo-70 ross_no_gather 26916.58 1.3407 874713 350217
+default stwo-70 v2 15667.898 0.7804 510497 248145
+no_word r0-live ross_region 23546.672 0.9871 1292253 65541
+no_word r0-live native 22044.266 0.9242 233105 0
+no_word r0-live ross 23853.386 1.0 1208501 65313
+no_word r0-live hybrid_gather 22876.519 0.959 1098527 65670
+no_word r0-live hybrid 32881.64 1.3785 1763660 286599
+no_word r0-live ross_no_gather 33264.629 1.3945 1889880 286242
+no_word r0-live v2 22845.329 0.9577 902221 65541
+no_word r0-Deg4-poly ross_region 1461.417 0.9997 931138 65532
+no_word r0-Deg4-poly ross 1461.878 1.0 913152 65304
+no_word r0-Deg4-poly hybrid_gather 1050.91 0.7189 802819 65661
+no_word r0-Deg4-poly hybrid 10638.344 7.2772 1247023 286590
+no_word r0-Deg4-poly ross_no_gather 11234.8 7.6852 1373600 286233
+no_word r0-Deg4-poly v2 988.926 0.6765 541106 65532
+no_word r0-Tower-poly ross_region 1925.776 1.0317 996818 65541
+no_word r0-Tower-poly ross 1866.606 1.0 913296 65313
+no_word r0-Tower-poly hybrid_gather 1040.014 0.5572 802963 65670
+no_word r0-Tower-poly hybrid 10456.52 5.6019 1247167 286599
+no_word r0-Tower-poly ross_no_gather 11331.496 6.0706 1373744 286242
+no_word r0-Tower-poly v2 1002.007 0.5368 606786 65541
+no_word stwo-15 ross_region 4117.5 0.8019 151681 62938
+no_word stwo-15 ross 5134.676 1.0 137336 64617
+no_word stwo-15 hybrid_gather 4386.305 0.8543 204163 66402
+no_word stwo-15 hybrid 10222.804 1.9909 417471 155119
+no_word stwo-15 ross_no_gather 10872.108 2.1174 415686 153334
+no_word stwo-15 v2 3226.43 0.6284 149969 62938
+no_word stwo-21 ross_region 5270.891 0.7947 217217 79620
+no_word stwo-21 ross 6632.435 1.0 213414 82134
+no_word stwo-21 hybrid_gather 5691.355 0.8581 215673 84393
+no_word stwo-21 hybrid 12134.159 1.8295 449025 186673
+no_word stwo-21 ross_no_gather 12999.1 1.9599 446766 184414
+no_word stwo-21 v2 4007.374 0.6042 215505 79620
+no_word stwo-70 ross_region 17029.864 0.8002 510497 248145
+no_word stwo-70 ross 21280.764 1.0 517028 254676
+no_word stwo-70 hybrid_gather 20125.671 0.9457 524138 261786
+no_word stwo-70 hybrid 25992.964 1.2214 881823 357327
+no_word stwo-70 ross_no_gather 27418.904 1.2884 874713 350217
+no_word stwo-70 v2 14481.431 0.6805 510497 248145
+Verified 146 prior cases and 72 new cases across both profiles.

@@ -1,0 +1,727 @@
+open-magnetar.tar.gz: OK
+pq.tar.gz: OK
+rk.tar.gz: OK
+p3-whir-0.7.0.crate: OK
+   Compiling kaspa-txscript v2.1.0 (./rk/crypto/txscript)
+    Finished `release` profile [optimized] target(s) in 28.24s
+  Executable tests/hybrid_mem.rs (target/release/deps/hybrid_mem-8328983d64e4344c)
+  Executable tests/hybrid_time.rs (target/release/deps/hybrid_time-b3e47c4330ba241c)
+    Finished `release` profile [optimized] target(s) in 0.52s
+     Running tests/hybrid_time.rs (target/release/deps/hybrid_time-b3e47c4330ba241c)
+
+running 3 tests
+test block_contract ... ok
+test v2_contract ... ok
+test v3_contract ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.01s
+
+    Finished `release` profile [optimized] target(s) in 0.31s
+     Running tests/hybrid_time.rs (target/release/deps/hybrid_time-b3e47c4330ba241c)
+
+running 1 test
+test run ... building lean-eq
+lean-eq,ross,734,1248,0,1,2
+lean-eq,transparent,734,1248,0,1,2
+lean-eq,binary_native,734,1248,0,1,2
+building lean-row
+lean-row,ross,83,2048,1,0,3
+lean-row,transparent,83,2048,1,0,3
+lean-row,binary_native,83,2048,1,0,3
+building lean-tensor
+lean-tensor,ross,5384,144,0,5,3
+lean-tensor,transparent,5384,144,0,5,3
+lean-tensor,binary_native,5384,144,0,5,3
+building om-fib
+om-fib,ross,72734,25008,255,255,3
+om-fib,transparent,72734,25008,255,255,3
+om-fib,binary_native,72734,25008,255,255,3
+building om-keccak-f1600
+om-keccak-f1600,ross,113074,38544,389,389,3
+om-keccak-f1600,transparent,113074,38544,389,389,3
+om-keccak-f1600,binary_native,113074,38544,389,389,3
+building r0-Deg4-deep
+r0-Deg4-deep,ross,930,5519,13,3,8
+r0-Deg4-deep,transparent,930,5519,13,3,8
+r0-Deg4-deep,v2,1074,5519,13,3,8
+r0-Deg4-deep,v2_fused,1074,5519,13,3,8
+r0-Deg4-deep,auto,1074,5519,13,3,8
+r0-Deg4-deep,v3,1074,5519,13,3,8
+r0-Deg4-deep,ross_region,1074,5519,13,3,8
+building r0-Deg4-evalu
+r0-Deg4-evalu,ross,2149,20592,22,1,22
+r0-Deg4-evalu,transparent,2149,20592,22,1,22
+r0-Deg4-evalu,v2,2314,20592,22,1,22
+r0-Deg4-evalu,v2_fused,2314,20592,22,1,22
+r0-Deg4-evalu,auto,2314,20592,22,1,22
+r0-Deg4-evalu,v3,2314,20592,22,1,22
+r0-Deg4-evalu,ross_region,2314,20592,22,1,22
+building r0-Deg4-final
+r0-Deg4-final,ross,163,1042,7,1,3
+r0-Deg4-final,transparent,163,1042,7,1,3
+r0-Deg4-final,v2,265,1042,7,1,3
+r0-Deg4-final,v2_fused,265,1042,7,1,3
+r0-Deg4-final,auto,265,1042,7,1,3
+r0-Deg4-final,v3,265,1042,7,1,3
+r0-Deg4-final,ross_region,265,1042,7,1,3
+building r0-Deg4-fold0
+r0-Deg4-fold0,ross,1384,307,6,1,5
+r0-Deg4-fold0,transparent,1384,307,6,1,5
+r0-Deg4-fold0,v2,1544,307,6,1,5
+r0-Deg4-fold0,v2_fused,1544,307,6,1,5
+r0-Deg4-fold0,auto,1544,307,6,1,5
+r0-Deg4-fold0,v3,1544,307,6,1,5
+r0-Deg4-fold0,ross_region,1544,307,6,1,5
+building r0-Deg4-fold1
+r0-Deg4-fold1,ross,1366,307,6,1,5
+r0-Deg4-fold1,transparent,1366,307,6,1,5
+r0-Deg4-fold1,v2,1525,307,6,1,5
+r0-Deg4-fold1,v2_fused,1525,307,6,1,5
+r0-Deg4-fold1,auto,1525,307,6,1,5
+r0-Deg4-fold1,v3,1525,307,6,1,5
+r0-Deg4-fold1,ross_region,1525,307,6,1,5
+building r0-Deg4-fold2
+r0-Deg4-fold2,ross,1350,306,6,1,5
+r0-Deg4-fold2,transparent,1350,306,6,1,5
+r0-Deg4-fold2,v2,1509,306,6,1,5
+r0-Deg4-fold2,v2_fused,1509,306,6,1,5
+r0-Deg4-fold2,auto,1509,306,6,1,5
+r0-Deg4-fold2,v3,1509,306,6,1,5
+r0-Deg4-fold2,ross_region,1509,306,6,1,5
+building r0-Deg4-poly
+r0-Deg4-poly,ross,65304,211856,5,5,7
+r0-Deg4-poly,transparent,65304,211856,5,5,7
+r0-Deg4-poly,v2,65532,211856,5,5,7
+r0-Deg4-poly,v2_fused,65532,211856,5,5,7
+r0-Deg4-poly,auto,65532,211856,5,5,7
+r0-Deg4-poly,v3,65532,211856,5,5,7
+r0-Deg4-poly,ross_region,65532,211856,5,5,7
+building r0-Tower-deep
+r0-Tower-deep,ross,939,5519,13,3,8
+r0-Tower-deep,transparent,939,5519,13,3,8
+r0-Tower-deep,v2,1083,5519,13,3,8
+r0-Tower-deep,v2_fused,1083,5519,13,3,8
+r0-Tower-deep,auto,1083,5519,13,3,8
+r0-Tower-deep,v3,1083,5519,13,3,8
+r0-Tower-deep,ross_region,1083,5519,13,3,8
+building r0-Tower-evalu
+r0-Tower-evalu,ross,2158,20592,22,1,22
+r0-Tower-evalu,transparent,2158,20592,22,1,22
+r0-Tower-evalu,v2,2323,20592,22,1,22
+r0-Tower-evalu,v2_fused,2323,20592,22,1,22
+r0-Tower-evalu,auto,2323,20592,22,1,22
+r0-Tower-evalu,v3,2323,20592,22,1,22
+r0-Tower-evalu,ross_region,2323,20592,22,1,22
+building r0-Tower-final
+r0-Tower-final,ross,172,1042,7,1,3
+r0-Tower-final,transparent,172,1042,7,1,3
+r0-Tower-final,v2,274,1042,7,1,3
+r0-Tower-final,v2_fused,274,1042,7,1,3
+r0-Tower-final,auto,274,1042,7,1,3
+r0-Tower-final,v3,274,1042,7,1,3
+r0-Tower-final,ross_region,274,1042,7,1,3
+building r0-Tower-fold0
+r0-Tower-fold0,ross,1393,307,6,1,5
+r0-Tower-fold0,transparent,1393,307,6,1,5
+r0-Tower-fold0,v2,1553,307,6,1,5
+r0-Tower-fold0,v2_fused,1553,307,6,1,5
+r0-Tower-fold0,auto,1553,307,6,1,5
+r0-Tower-fold0,v3,1553,307,6,1,5
+r0-Tower-fold0,ross_region,1553,307,6,1,5
+building r0-Tower-fold1
+r0-Tower-fold1,ross,1375,307,6,1,5
+r0-Tower-fold1,transparent,1375,307,6,1,5
+r0-Tower-fold1,v2,1534,307,6,1,5
+r0-Tower-fold1,v2_fused,1534,307,6,1,5
+r0-Tower-fold1,auto,1534,307,6,1,5
+r0-Tower-fold1,v3,1534,307,6,1,5
+r0-Tower-fold1,ross_region,1534,307,6,1,5
+building r0-Tower-fold2
+r0-Tower-fold2,ross,1359,306,6,1,5
+r0-Tower-fold2,transparent,1359,306,6,1,5
+r0-Tower-fold2,v2,1518,306,6,1,5
+r0-Tower-fold2,v2_fused,1518,306,6,1,5
+r0-Tower-fold2,auto,1518,306,6,1,5
+r0-Tower-fold2,v3,1518,306,6,1,5
+r0-Tower-fold2,ross_region,1518,306,6,1,5
+building r0-Tower-poly
+r0-Tower-poly,ross,65313,211856,5,5,7
+r0-Tower-poly,transparent,65313,211856,5,5,7
+r0-Tower-poly,v2,65541,211856,5,5,7
+r0-Tower-poly,v2_fused,65541,211856,5,5,7
+r0-Tower-poly,auto,65541,211856,5,5,7
+r0-Tower-poly,v3,65541,211856,5,5,7
+r0-Tower-poly,ross_region,65541,211856,5,5,7
+building sp1-Deg4-batch
+sp1-Deg4-batch,ross,49,1736,1,0,3
+sp1-Deg4-batch,transparent,49,1736,1,0,3
+sp1-Deg4-batch,v2,90,1736,1,0,3
+sp1-Deg4-batch,v2_fused,90,1736,1,0,3
+sp1-Deg4-batch,auto,90,1736,1,0,3
+sp1-Deg4-batch,v3,90,1736,1,0,3
+sp1-Deg4-batch,ross_region,90,1736,1,0,3
+building sp1-Deg4-fold
+sp1-Deg4-fold,ross,2665,1075,3,4,6
+sp1-Deg4-fold,transparent,2665,1075,3,4,6
+sp1-Deg4-fold,v2,2736,1075,3,4,6
+sp1-Deg4-fold,v2_fused,2736,1075,3,4,6
+sp1-Deg4-fold,auto,2736,1075,3,4,6
+sp1-Deg4-fold,v3,2736,1075,3,4,6
+sp1-Deg4-fold,ross_region,2736,1075,3,4,6
+building sp1-Deg4-sumcheck
+sp1-Deg4-sumcheck,ross,730,1760,2,2,5
+sp1-Deg4-sumcheck,transparent,730,1760,2,2,5
+sp1-Deg4-sumcheck,v2,818,1760,2,2,5
+sp1-Deg4-sumcheck,v2_fused,818,1760,2,2,5
+sp1-Deg4-sumcheck,auto,818,1760,2,2,5
+sp1-Deg4-sumcheck,v3,818,1760,2,2,5
+sp1-Deg4-sumcheck,ross_region,818,1760,2,2,5
+building sp1-Tower-batch
+sp1-Tower-batch,ross,58,1736,1,0,3
+sp1-Tower-batch,transparent,58,1736,1,0,3
+sp1-Tower-batch,v2,99,1736,1,0,3
+sp1-Tower-batch,v2_fused,99,1736,1,0,3
+sp1-Tower-batch,auto,99,1736,1,0,3
+sp1-Tower-batch,v3,99,1736,1,0,3
+sp1-Tower-batch,ross_region,99,1736,1,0,3
+building sp1-Tower-fold
+sp1-Tower-fold,ross,2674,1075,3,4,6
+sp1-Tower-fold,transparent,2674,1075,3,4,6
+sp1-Tower-fold,v2,2745,1075,3,4,6
+sp1-Tower-fold,v2_fused,2745,1075,3,4,6
+sp1-Tower-fold,auto,2745,1075,3,4,6
+sp1-Tower-fold,v3,2745,1075,3,4,6
+sp1-Tower-fold,ross_region,2745,1075,3,4,6
+building sp1-Tower-sumcheck
+sp1-Tower-sumcheck,ross,739,1760,2,2,5
+sp1-Tower-sumcheck,transparent,739,1760,2,2,5
+sp1-Tower-sumcheck,v2,827,1760,2,2,5
+sp1-Tower-sumcheck,v2_fused,827,1760,2,2,5
+sp1-Tower-sumcheck,auto,827,1760,2,2,5
+sp1-Tower-sumcheck,v3,827,1760,2,2,5
+sp1-Tower-sumcheck,ross_region,827,1760,2,2,5
+building sp1-merkle
+sp1-merkle,ross,29057,947,870,464,3
+sp1-merkle,transparent,29057,947,870,464,3
+sp1-merkle,v2,33342,947,870,464,3
+sp1-merkle,v2_fused,33342,947,870,464,3
+sp1-merkle,auto,33342,947,870,464,3
+sp1-merkle,v3,33342,947,870,464,3
+sp1-merkle,ross_region,33342,947,870,464,3
+building stwo-15
+stwo-15,ross,64617,134256,577,729,6
+stwo-15,transparent,64617,134256,577,729,6
+stwo-15,v2,62938,134256,577,729,6
+stwo-15,v2_fused,62938,134256,577,729,6
+stwo-15,auto,62938,134256,577,729,6
+stwo-15,v3,62938,134256,577,729,6
+stwo-15,ross_region,62938,134256,577,729,6
+stwo-15,direct,62938,134256,577,729,6
+building stwo-21
+stwo-21,ross,82134,184808,769,1011,6
+stwo-21,transparent,82134,184808,769,1011,6
+stwo-21,v2,79620,184808,769,1011,6
+stwo-21,v2_fused,79620,184808,769,1011,6
+stwo-21,auto,79620,184808,769,1011,6
+stwo-21,v3,79620,184808,769,1011,6
+stwo-21,ross_region,79620,184808,769,1011,6
+stwo-21,direct,79620,184808,769,1011,6
+building stwo-70
+stwo-70,ross,254676,860264,3037,3594,6
+stwo-70,transparent,254676,860264,3037,3594,6
+stwo-70,v2,248145,860264,3037,3594,6
+stwo-70,v2_fused,248145,860264,3037,3594,6
+stwo-70,auto,248145,860264,3037,3594,6
+stwo-70,v3,248145,860264,3037,3594,6
+stwo-70,ross_region,248145,860264,3037,3594,6
+stwo-70,direct,248138,860264,3037,3594,6
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 21.83s
+
+    Finished `release` profile [optimized] target(s) in 0.34s
+     Running tests/hybrid_mem.rs (target/release/deps/hybrid_mem-8328983d64e4344c)
+
+running 1 test
+test run ... building lean-eq
+lean-eq,ross,734,1248,0,1,2
+lean-eq,transparent,734,1248,0,1,2
+lean-eq,binary_native,734,1248,0,1,2
+building lean-row
+lean-row,ross,83,2048,1,0,3
+lean-row,transparent,83,2048,1,0,3
+lean-row,binary_native,83,2048,1,0,3
+building lean-tensor
+lean-tensor,ross,5384,144,0,5,3
+lean-tensor,transparent,5384,144,0,5,3
+lean-tensor,binary_native,5384,144,0,5,3
+building om-fib
+om-fib,ross,72734,25008,255,255,3
+om-fib,transparent,72734,25008,255,255,3
+om-fib,binary_native,72734,25008,255,255,3
+building om-keccak-f1600
+om-keccak-f1600,ross,113074,38544,389,389,3
+om-keccak-f1600,transparent,113074,38544,389,389,3
+om-keccak-f1600,binary_native,113074,38544,389,389,3
+building r0-Deg4-deep
+r0-Deg4-deep,ross,930,5519,13,3,8
+r0-Deg4-deep,transparent,930,5519,13,3,8
+r0-Deg4-deep,v2,1074,5519,13,3,8
+r0-Deg4-deep,v2_fused,1074,5519,13,3,8
+r0-Deg4-deep,auto,1074,5519,13,3,8
+r0-Deg4-deep,v3,1074,5519,13,3,8
+r0-Deg4-deep,ross_region,1074,5519,13,3,8
+building r0-Deg4-evalu
+r0-Deg4-evalu,ross,2149,20592,22,1,22
+r0-Deg4-evalu,transparent,2149,20592,22,1,22
+r0-Deg4-evalu,v2,2314,20592,22,1,22
+r0-Deg4-evalu,v2_fused,2314,20592,22,1,22
+r0-Deg4-evalu,auto,2314,20592,22,1,22
+r0-Deg4-evalu,v3,2314,20592,22,1,22
+r0-Deg4-evalu,ross_region,2314,20592,22,1,22
+building r0-Deg4-final
+r0-Deg4-final,ross,163,1042,7,1,3
+r0-Deg4-final,transparent,163,1042,7,1,3
+r0-Deg4-final,v2,265,1042,7,1,3
+r0-Deg4-final,v2_fused,265,1042,7,1,3
+r0-Deg4-final,auto,265,1042,7,1,3
+r0-Deg4-final,v3,265,1042,7,1,3
+r0-Deg4-final,ross_region,265,1042,7,1,3
+building r0-Deg4-fold0
+r0-Deg4-fold0,ross,1384,307,6,1,5
+r0-Deg4-fold0,transparent,1384,307,6,1,5
+r0-Deg4-fold0,v2,1544,307,6,1,5
+r0-Deg4-fold0,v2_fused,1544,307,6,1,5
+r0-Deg4-fold0,auto,1544,307,6,1,5
+r0-Deg4-fold0,v3,1544,307,6,1,5
+r0-Deg4-fold0,ross_region,1544,307,6,1,5
+building r0-Deg4-fold1
+r0-Deg4-fold1,ross,1366,307,6,1,5
+r0-Deg4-fold1,transparent,1366,307,6,1,5
+r0-Deg4-fold1,v2,1525,307,6,1,5
+r0-Deg4-fold1,v2_fused,1525,307,6,1,5
+r0-Deg4-fold1,auto,1525,307,6,1,5
+r0-Deg4-fold1,v3,1525,307,6,1,5
+r0-Deg4-fold1,ross_region,1525,307,6,1,5
+building r0-Deg4-fold2
+r0-Deg4-fold2,ross,1350,306,6,1,5
+r0-Deg4-fold2,transparent,1350,306,6,1,5
+r0-Deg4-fold2,v2,1509,306,6,1,5
+r0-Deg4-fold2,v2_fused,1509,306,6,1,5
+r0-Deg4-fold2,auto,1509,306,6,1,5
+r0-Deg4-fold2,v3,1509,306,6,1,5
+r0-Deg4-fold2,ross_region,1509,306,6,1,5
+building r0-Deg4-poly
+r0-Deg4-poly,ross,65304,211856,5,5,7
+r0-Deg4-poly,transparent,65304,211856,5,5,7
+r0-Deg4-poly,v2,65532,211856,5,5,7
+r0-Deg4-poly,v2_fused,65532,211856,5,5,7
+r0-Deg4-poly,auto,65532,211856,5,5,7
+r0-Deg4-poly,v3,65532,211856,5,5,7
+r0-Deg4-poly,ross_region,65532,211856,5,5,7
+building r0-Tower-deep
+r0-Tower-deep,ross,939,5519,13,3,8
+r0-Tower-deep,transparent,939,5519,13,3,8
+r0-Tower-deep,v2,1083,5519,13,3,8
+r0-Tower-deep,v2_fused,1083,5519,13,3,8
+r0-Tower-deep,auto,1083,5519,13,3,8
+r0-Tower-deep,v3,1083,5519,13,3,8
+r0-Tower-deep,ross_region,1083,5519,13,3,8
+building r0-Tower-evalu
+r0-Tower-evalu,ross,2158,20592,22,1,22
+r0-Tower-evalu,transparent,2158,20592,22,1,22
+r0-Tower-evalu,v2,2323,20592,22,1,22
+r0-Tower-evalu,v2_fused,2323,20592,22,1,22
+r0-Tower-evalu,auto,2323,20592,22,1,22
+r0-Tower-evalu,v3,2323,20592,22,1,22
+r0-Tower-evalu,ross_region,2323,20592,22,1,22
+building r0-Tower-final
+r0-Tower-final,ross,172,1042,7,1,3
+r0-Tower-final,transparent,172,1042,7,1,3
+r0-Tower-final,v2,274,1042,7,1,3
+r0-Tower-final,v2_fused,274,1042,7,1,3
+r0-Tower-final,auto,274,1042,7,1,3
+r0-Tower-final,v3,274,1042,7,1,3
+r0-Tower-final,ross_region,274,1042,7,1,3
+building r0-Tower-fold0
+r0-Tower-fold0,ross,1393,307,6,1,5
+r0-Tower-fold0,transparent,1393,307,6,1,5
+r0-Tower-fold0,v2,1553,307,6,1,5
+r0-Tower-fold0,v2_fused,1553,307,6,1,5
+r0-Tower-fold0,auto,1553,307,6,1,5
+r0-Tower-fold0,v3,1553,307,6,1,5
+r0-Tower-fold0,ross_region,1553,307,6,1,5
+building r0-Tower-fold1
+r0-Tower-fold1,ross,1375,307,6,1,5
+r0-Tower-fold1,transparent,1375,307,6,1,5
+r0-Tower-fold1,v2,1534,307,6,1,5
+r0-Tower-fold1,v2_fused,1534,307,6,1,5
+r0-Tower-fold1,auto,1534,307,6,1,5
+r0-Tower-fold1,v3,1534,307,6,1,5
+r0-Tower-fold1,ross_region,1534,307,6,1,5
+building r0-Tower-fold2
+r0-Tower-fold2,ross,1359,306,6,1,5
+r0-Tower-fold2,transparent,1359,306,6,1,5
+r0-Tower-fold2,v2,1518,306,6,1,5
+r0-Tower-fold2,v2_fused,1518,306,6,1,5
+r0-Tower-fold2,auto,1518,306,6,1,5
+r0-Tower-fold2,v3,1518,306,6,1,5
+r0-Tower-fold2,ross_region,1518,306,6,1,5
+building r0-Tower-poly
+r0-Tower-poly,ross,65313,211856,5,5,7
+r0-Tower-poly,transparent,65313,211856,5,5,7
+r0-Tower-poly,v2,65541,211856,5,5,7
+r0-Tower-poly,v2_fused,65541,211856,5,5,7
+r0-Tower-poly,auto,65541,211856,5,5,7
+r0-Tower-poly,v3,65541,211856,5,5,7
+r0-Tower-poly,ross_region,65541,211856,5,5,7
+building sp1-Deg4-batch
+sp1-Deg4-batch,ross,49,1736,1,0,3
+sp1-Deg4-batch,transparent,49,1736,1,0,3
+sp1-Deg4-batch,v2,90,1736,1,0,3
+sp1-Deg4-batch,v2_fused,90,1736,1,0,3
+sp1-Deg4-batch,auto,90,1736,1,0,3
+sp1-Deg4-batch,v3,90,1736,1,0,3
+sp1-Deg4-batch,ross_region,90,1736,1,0,3
+building sp1-Deg4-fold
+sp1-Deg4-fold,ross,2665,1075,3,4,6
+sp1-Deg4-fold,transparent,2665,1075,3,4,6
+sp1-Deg4-fold,v2,2736,1075,3,4,6
+sp1-Deg4-fold,v2_fused,2736,1075,3,4,6
+sp1-Deg4-fold,auto,2736,1075,3,4,6
+sp1-Deg4-fold,v3,2736,1075,3,4,6
+sp1-Deg4-fold,ross_region,2736,1075,3,4,6
+building sp1-Deg4-sumcheck
+sp1-Deg4-sumcheck,ross,730,1760,2,2,5
+sp1-Deg4-sumcheck,transparent,730,1760,2,2,5
+sp1-Deg4-sumcheck,v2,818,1760,2,2,5
+sp1-Deg4-sumcheck,v2_fused,818,1760,2,2,5
+sp1-Deg4-sumcheck,auto,818,1760,2,2,5
+sp1-Deg4-sumcheck,v3,818,1760,2,2,5
+sp1-Deg4-sumcheck,ross_region,818,1760,2,2,5
+building sp1-Tower-batch
+sp1-Tower-batch,ross,58,1736,1,0,3
+sp1-Tower-batch,transparent,58,1736,1,0,3
+sp1-Tower-batch,v2,99,1736,1,0,3
+sp1-Tower-batch,v2_fused,99,1736,1,0,3
+sp1-Tower-batch,auto,99,1736,1,0,3
+sp1-Tower-batch,v3,99,1736,1,0,3
+sp1-Tower-batch,ross_region,99,1736,1,0,3
+building sp1-Tower-fold
+sp1-Tower-fold,ross,2674,1075,3,4,6
+sp1-Tower-fold,transparent,2674,1075,3,4,6
+sp1-Tower-fold,v2,2745,1075,3,4,6
+sp1-Tower-fold,v2_fused,2745,1075,3,4,6
+sp1-Tower-fold,auto,2745,1075,3,4,6
+sp1-Tower-fold,v3,2745,1075,3,4,6
+sp1-Tower-fold,ross_region,2745,1075,3,4,6
+building sp1-Tower-sumcheck
+sp1-Tower-sumcheck,ross,739,1760,2,2,5
+sp1-Tower-sumcheck,transparent,739,1760,2,2,5
+sp1-Tower-sumcheck,v2,827,1760,2,2,5
+sp1-Tower-sumcheck,v2_fused,827,1760,2,2,5
+sp1-Tower-sumcheck,auto,827,1760,2,2,5
+sp1-Tower-sumcheck,v3,827,1760,2,2,5
+sp1-Tower-sumcheck,ross_region,827,1760,2,2,5
+building sp1-merkle
+sp1-merkle,ross,29057,947,870,464,3
+sp1-merkle,transparent,29057,947,870,464,3
+sp1-merkle,v2,33342,947,870,464,3
+sp1-merkle,v2_fused,33342,947,870,464,3
+sp1-merkle,auto,33342,947,870,464,3
+sp1-merkle,v3,33342,947,870,464,3
+sp1-merkle,ross_region,33342,947,870,464,3
+building stwo-15
+stwo-15,ross,64617,134256,577,729,6
+stwo-15,transparent,64617,134256,577,729,6
+stwo-15,v2,62938,134256,577,729,6
+stwo-15,v2_fused,62938,134256,577,729,6
+stwo-15,auto,62938,134256,577,729,6
+stwo-15,v3,62938,134256,577,729,6
+stwo-15,ross_region,62938,134256,577,729,6
+stwo-15,direct,62938,134256,577,729,6
+building stwo-21
+stwo-21,ross,82134,184808,769,1011,6
+stwo-21,transparent,82134,184808,769,1011,6
+stwo-21,v2,79620,184808,769,1011,6
+stwo-21,v2_fused,79620,184808,769,1011,6
+stwo-21,auto,79620,184808,769,1011,6
+stwo-21,v3,79620,184808,769,1011,6
+stwo-21,ross_region,79620,184808,769,1011,6
+stwo-21,direct,79620,184808,769,1011,6
+building stwo-70
+stwo-70,ross,254676,860264,3037,3594,6
+stwo-70,transparent,254676,860264,3037,3594,6
+stwo-70,v2,248145,860264,3037,3594,6
+stwo-70,v2_fused,248145,860264,3037,3594,6
+stwo-70,auto,248145,860264,3037,3594,6
+stwo-70,v3,248145,860264,3037,3594,6
+stwo-70,ross_region,248145,860264,3037,3594,6
+stwo-70,direct,248138,860264,3037,3594,6
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 24.38s
+
+   Compiling om-sumcheck v0.1.0 (./om/crates/om-sumcheck)
+   Compiling om-mosaic v0.1.0 (./om/crates/om-mosaic)
+   Compiling om-pcs v0.1.0 (./om/crates/om-pcs)
+   Compiling om-elf v0.1.0 (./om/crates/om-elf)
+   Compiling om-spartan v0.1.0 (./om/crates/om-spartan)
+   Compiling om-memcheck v0.1.0 (./om/crates/om-memcheck)
+   Compiling om-circuit v0.1.0 (./om/crates/om-circuit)
+   Compiling om-router v0.1.0 (./om/crates/om-router)
+   Compiling om-format v0.1.0 (./om/crates/om-format)
+   Compiling om-prover v0.1.0 (./om/crates/om-prover)
+   Compiling om-verifier v0.1.0 (./om/crates/om-verifier)
+   Compiling om-sdk v0.1.0 (./om/crates/om-sdk)
+   Compiling om v0.1.0 (./om/crates/om)
+    Finished `release` profile [optimized] target(s) in 31.49s
+fib: [4, 3, 5, 6, 7], 255 calls, 1340 B
+keccak-f1600: [4, 3, 5, 6, 7], 389 calls, 1340 B
+   Compiling om v0.1.0 (./om/crates/om)
+    Finished `release` profile [optimized] target(s) in 0.29s
+fib: [4, 3, 5, 6, 7], 255 calls, 1340 B
+keccak-f1600: [4, 3, 5, 6, 7], 389 calls, 1340 B
+stwo-15 same wire as V2? True
+stwo-21 same wire as V2? True
+stwo-70 same wire as V2? False
+Checked 200 cases, 55 archived baselines, 186 meter pairs
+Negative checks per pass 1199
+Heap ranges []
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.4
+   Compiling serde_core v1.0.229
+   Compiling autocfg v1.5.1
+   Compiling serde v1.0.229
+   Compiling once_cell v1.21.4
+   Compiling either v1.18.0
+   Compiling pin-project-lite v0.2.17
+   Compiling cpufeatures v0.3.1
+   Compiling tracing-core v0.1.36
+   Compiling rand_core v0.10.1
+   Compiling paste v1.0.15
+   Compiling p3-maybe-rayon v0.7.0
+   Compiling chacha20 v0.10.2
+   Compiling num-traits v0.2.19
+   Compiling itertools v0.15.0
+   Compiling rand v0.10.2
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.4.14
+   Compiling syn v2.0.119
+   Compiling syn v3.0.4
+   Compiling spin v0.12.3
+   Compiling libc v0.2.189
+   Compiling zerocopy v0.8.56
+   Compiling num-integer v0.1.47
+   Compiling thiserror v2.0.20
+   Compiling num-bigint v0.5.1
+   Compiling getrandom v0.3.4
+   Compiling crossbeam-utils v0.8.22
+   Compiling regex-syntax v0.8.11
+   Compiling crossbeam-epoch v0.9.20
+   Compiling find-msvc-tools v0.1.12
+   Compiling crossbeam-deque v0.8.7
+   Compiling utf8parse v0.2.2
+   Compiling zmij v1.0.23
+   Compiling shlex v2.0.1
+   Compiling anstyle-parse v1.0.0
+   Compiling cc v1.4.5
+   Compiling rand_core v0.9.5
+   Compiling colorchoice v1.0.5
+   Compiling rayon-core v1.13.0
+   Compiling serde_json v1.0.151
+   Compiling anstyle-query v1.1.5
+   Compiling libm v0.2.16
+   Compiling anstyle v1.0.14
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstream v1.0.0
+   Compiling regex-automata v0.4.18
+   Compiling plotters-backend v0.3.7
+   Compiling alloca v0.4.0
+   Compiling lazy_static v1.5.0
+   Compiling strsim v0.11.1
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.20
+   Compiling tracing-attributes v0.1.31
+   Compiling zerocopy-derive v0.8.56
+   Compiling ciborium-io v0.2.2
+   Compiling log v0.4.34
+   Compiling clap_lex v1.1.0
+   Compiling itoa v1.0.18
+   Compiling heck v0.5.0
+   Compiling memchr v2.8.3
+   Compiling clap_derive v4.6.4
+   Compiling tracing v0.1.44
+   Compiling clap_builder v4.6.6
+   Compiling matchers v0.2.0
+   Compiling tracing-log v0.2.0
+   Compiling p3-util v0.7.0
+   Compiling p3-field v0.7.0
+   Compiling plotters-svg v0.3.7
+   Compiling sharded-slab v0.1.7
+   Compiling p3-matrix v0.7.0
+   Compiling p3-symmetric v0.7.0
+   Compiling p3-challenger v0.7.0
+   Compiling p3-dft v0.7.0
+   Compiling p3-multilinear-util v0.7.0
+   Compiling p3-air v0.7.0
+   Compiling p3-mds v0.7.0
+   Compiling half v2.7.1
+   Compiling p3-commit v0.7.0
+   Compiling p3-zk-codes v0.7.0
+   Compiling p3-poseidon1 v0.7.0
+   Compiling p3-poseidon2 v0.7.0
+   Compiling ppv-lite86 v0.2.21
+   Compiling p3-monty-31 v0.7.0
+   Compiling ciborium-ll v0.2.2
+   Compiling itertools v0.13.0
+   Compiling thread_local v1.1.10
+   Compiling foldhash v0.2.0
+   Compiling equivalent v1.0.2
+   Compiling cast v0.3.0
+   Compiling smallvec v1.16.0
+   Compiling nu-ansi-term v0.50.3
+   Compiling p3-baby-bear v0.7.0
+   Compiling same-file v1.0.6
+   Compiling allocator-api2 v0.2.21
+   Compiling p3-security v0.7.0
+   Compiling hashbrown v0.17.1
+   Compiling criterion-plot v0.8.2
+   Compiling walkdir v2.5.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling p3-sumcheck v0.7.0
+   Compiling rand_chacha v0.9.0
+   Compiling ciborium v0.2.2
+   Compiling p3-merkle-tree v0.7.0
+   Compiling rayon v1.12.0
+   Compiling clap v4.6.6
+   Compiling tinytemplate v1.2.1
+   Compiling plotters v0.3.7
+   Compiling regex v1.13.1
+   Compiling cobs v0.3.0
+   Compiling rand_xorshift v0.4.0
+   Compiling rand v0.9.5
+   Compiling page_size v0.6.0
+   Compiling anes v0.1.6
+   Compiling oorandom v11.1.5
+   Compiling ansi_term v0.12.1
+   Compiling unarray v0.1.4
+   Compiling bitflags v2.13.1
+   Compiling tracing-forest v0.3.1
+   Compiling proptest v1.11.0
+   Compiling criterion v0.8.2
+   Compiling postcard v1.1.3
+   Compiling p3-whir v0.7.0 (./whir/build)
+   Compiling p3-koala-bear v0.7.0
+warning: unused variable: `commit_time`
+   --> examples/whir.rs:209:9
+    |
+209 |     let commit_time = time.elapsed();
+    |         ^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_commit_time`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `opening_time`
+   --> examples/whir.rs:219:9
+    |
+219 |     let opening_time = time.elapsed();
+    |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_opening_time`
+
+warning: unused variable: `proof_size_kib`
+   --> examples/whir.rs:224:9
+    |
+224 |     let proof_size_kib = postcard::to_allocvec(&proof)
+    |         ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_proof_size_kib`
+
+warning: `p3-whir` (example "whir") generated 3 warnings (run `cargo fix --example "whir" -p p3-whir` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 36.58s
+   Compiling p3-whir v0.7.0 (./whir/build)
+warning: unused variable: `commit_time`
+   --> examples/whir.rs:209:9
+    |
+209 |     let commit_time = time.elapsed();
+    |         ^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_commit_time`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `opening_time`
+   --> examples/whir.rs:219:9
+    |
+219 |     let opening_time = time.elapsed();
+    |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_opening_time`
+
+warning: unused variable: `proof_size_kib`
+   --> examples/whir.rs:224:9
+    |
+224 |     let proof_size_kib = postcard::to_allocvec(&proof)
+    |         ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_proof_size_kib`
+
+warning: `p3-whir` (example "whir") generated 3 warnings (run `cargo fix --example "whir" -p p3-whir` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 16.72s
+    Finished `release` profile [optimized] target(s) in 0.32s
+     Running tests/hybrid_time.rs (target/release/deps/hybrid_time-b3e47c4330ba241c)
+
+running 1 test
+test run ... building r0-Tower-poly
+r0-Tower-poly,ross,65313,211856,5,5,7
+r0-Tower-poly,transparent,65313,211856,5,5,7
+r0-Tower-poly,v2,65541,211856,5,5,7
+r0-Tower-poly,v2_fused,65541,211856,5,5,7
+r0-Tower-poly,auto,65541,211856,5,5,7
+r0-Tower-poly,v3,65541,211856,5,5,7
+r0-Tower-poly,ross_region,65541,211856,5,5,7
+building whir-Deg4
+whir-Deg4,ross,100,16864,3,0,3
+whir-Deg4,transparent,100,16864,3,0,3
+whir-Deg4,v2,280,16864,3,0,3
+whir-Deg4,v2_fused,280,16864,3,0,3
+whir-Deg4,auto,280,16864,3,0,3
+whir-Deg4,v3,280,16864,3,0,3
+whir-Deg4,ross_region,280,16864,3,0,3
+building whir-Tower
+whir-Tower,ross,109,16864,3,0,3
+whir-Tower,transparent,109,16864,3,0,3
+whir-Tower,v2,289,16864,3,0,3
+whir-Tower,v2_fused,289,16864,3,0,3
+whir-Tower,auto,289,16864,3,0,3
+whir-Tower,v3,289,16864,3,0,3
+whir-Tower,ross_region,289,16864,3,0,3
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.70s
+
+    Finished `release` profile [optimized] target(s) in 0.30s
+     Running tests/hybrid_mem.rs (target/release/deps/hybrid_mem-8328983d64e4344c)
+
+running 1 test
+test run ... building r0-Tower-poly
+r0-Tower-poly,ross,65313,211856,5,5,7
+r0-Tower-poly,transparent,65313,211856,5,5,7
+r0-Tower-poly,v2,65541,211856,5,5,7
+r0-Tower-poly,v2_fused,65541,211856,5,5,7
+r0-Tower-poly,auto,65541,211856,5,5,7
+r0-Tower-poly,v3,65541,211856,5,5,7
+r0-Tower-poly,ross_region,65541,211856,5,5,7
+building whir-Deg4
+whir-Deg4,ross,100,16864,3,0,3
+whir-Deg4,transparent,100,16864,3,0,3
+whir-Deg4,v2,280,16864,3,0,3
+whir-Deg4,v2_fused,280,16864,3,0,3
+whir-Deg4,auto,280,16864,3,0,3
+whir-Deg4,v3,280,16864,3,0,3
+whir-Deg4,ross_region,280,16864,3,0,3
+building whir-Tower
+whir-Tower,ross,109,16864,3,0,3
+whir-Tower,transparent,109,16864,3,0,3
+whir-Tower,v2,289,16864,3,0,3
+whir-Tower,v2_fused,289,16864,3,0,3
+whir-Tower,auto,289,16864,3,0,3
+whir-Tower,v3,289,16864,3,0,3
+whir-Tower,ross_region,289,16864,3,0,3
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.93s
+
+WHIR supplement checked and merged.
