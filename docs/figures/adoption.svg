@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="678" viewBox="0 0 960 678" role="img" aria-labelledby="title desc">
+<title id="title">One redeem script from the author to the validator</title>
+<desc id="desc">An offline builder encodes a 46-byte script requiring a four-byte payload whose value times seven equals 28 modulo 2,147,483,647. A previous output commits to the hash of this script. The spender supplies the script and payload 04 00 00 00. Kaspa verifies the commitment, checks the length, installs the arithmetic and executes it. OpEqual checks that the exported result is 28.</desc>
+<defs>
+<marker id="tip" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L7 4 0 8Z" fill="#5b7187"/></marker>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;fill:#142f4b}
+.label{font-size:16px;font-weight:bold;letter-spacing:1.6px}
+.head{font-size:24px;font-weight:bold}
+.body{font-size:20px}
+.step{text-anchor:middle;font-size:20px;font-weight:bold;fill:white}
+.num{fill:#193e60}
+.rule{stroke:#5b7187;stroke-width:2.5;marker-end:url(#tip)}
+.teal{fill:#12665a}
+</style>
+</defs>
+<rect width="960" height="678" rx="22" fill="#f3f6f9"/>
+<text x="36" y="42" class="label">KASPA VERIFIER LAB   /   ONE TRANSACTION</text>
+<text x="36" y="86" font-size="34" font-weight="bold">The author builds the script. Kaspa checks the spend.</text>
+<path class="rule" d="M58 189V258"/>
+<path class="rule" d="M58 321V390"/>
+<path class="rule" d="M58 453V522"/>
+<circle cx="58" cy="160" r="24" class="num"/><text x="58" y="167" class="step">1</text>
+<circle cx="58" cy="292" r="24" class="num"/><text x="58" y="299" class="step">2</text>
+<circle cx="58" cy="424" r="24" class="num"/><text x="58" y="431" class="step">3</text>
+<circle cx="58" cy="556" r="24" class="teal"/><text x="58" y="563" class="step">4</text>
+<g transform="translate(104 111)">
+<rect width="820" height="112" rx="14" fill="white" stroke="#bfccd9"/>
+<text x="23" y="33" class="label">VERIFIER AUTHOR   /   OFFLINE</text>
+<text x="23" y="65" class="head">Write the rule and encode it in 46 bytes.</text>
+<text x="23" y="94" class="body">Read one four-byte number. Multiply it by 7 in the field. Require 28.</text>
+</g>
+<g transform="translate(104 243)">
+<rect width="820" height="112" rx="14" fill="white" stroke="#bfccd9"/>
+<text x="23" y="33" class="label">FUNDING TRANSACTION</text>
+<text x="23" y="65" class="head">Lock an output to the hash of that script.</text>
+<text x="23" y="94" class="body">A spender must supply the matching script to spend this output.</text>
+</g>
+<g transform="translate(104 375)">
+<rect width="820" height="112" rx="14" fill="white" stroke="#bfccd9"/>
+<text x="23" y="33" class="label">SPENDING TRANSACTION</text>
+<text x="23" y="65" class="head">Provide the redeem script and the input value 4.</text>
+<text x="23" y="94" class="body">The input pushes the script. The transaction payload carries 04 00 00 00.</text>
+</g>
+<g transform="translate(104 507)">
+<rect width="820" height="145" rx="14" fill="#e2f4ee" stroke="#288779" stroke-width="2"/>
+<text x="23" y="33" class="label teal">KASPA VALIDATOR   /   WITH THE PROPOSED RULES</text>
+<text x="23" y="66" class="head">Check the script hash and the payload length.</text>
+<text x="23" y="98" class="body">OpDefinePlans installs the multiplication. OpRegion computes 4 × 7.</text>
+<text x="23" y="126" class="body teal" font-weight="bold">OpEqual checks the result against 28. The script passes.</text>
+</g>
+</svg>

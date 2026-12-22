@@ -771,6 +771,57 @@ fn mode_switch_contract() {
     }
 }
 
+// README walkthrough. Build the redeem script once. Use it in transactions
+// with different payloads. The interpreter never sees the author's source.
+#[test]
+fn payload_verifier_contract() {
+    let modulus = 2_147_483_647u32;
+    let dictionary = compiler::program(modulus, true, 1, 1, false, true);
+    let region = [
+        1, 1, // Replace one stack item and export one result.
+        1, 0, 4, // Buffer 0 = payload bytes [0, 4).
+        16, 0, 128, 1, 1, // Buffer 1 = block 0(buffer 0, stack top), 1 column, 1 row.
+        1, // Export buffer 1.
+    ];
+    let mut script = vec![OpTxPayloadLen, Op4, OpNumEqualVerify];
+    script.extend(hybrid(&dictionary, &[&7u32.to_le_bytes()], &region));
+    push(&mut script, &28u32.to_le_bytes());
+    script.push(OpEqual);
+    assert_eq!(script.len(), 46);
+
+    let valid = boundaries(&script, &4u32.to_le_bytes(), HYBRID);
+    assert_eq!(valid.regions, [vec![28u32.to_le_bytes()]]);
+    assert_eq!(valid.ticks, 41);
+    let wrong = compare(&script, &5u32.to_le_bytes(), HYBRID, u64::MAX, 41);
+    assert_eq!(wrong.regions, [vec![35u32.to_le_bytes()]]);
+    assert_eq!(wrong.verdict, Err(TxScriptError::EvalFalse));
+    assert_eq!(wrong.ticks, 41);
+
+    // Reducing this input would turn it into 4 and allow the spend.
+    let noncanonical = (modulus + 4).to_le_bytes();
+    let bad = compare(&script, &noncanonical, HYBRID, u64::MAX, 41);
+    assert_eq!(
+        bad.verdict,
+        Err(TxScriptError::InvalidState(
+            "invalid arithmetic block".into()
+        ))
+    );
+    assert_eq!(bad.ticks, 41);
+    assert!(bad.regions.is_empty());
+
+    for payload in [&[4, 0, 0][..], &[4, 0, 0, 0, 0]] {
+        let bad = compare(&script, payload, HYBRID, u64::MAX, 41);
+        assert_eq!(bad.verdict, Err(TxScriptError::VerifyError));
+        assert_eq!((bad.ticks, bad.physical), (0, 0));
+        assert!(bad.regions.is_empty());
+    }
+    println!(
+        "README redeem script ({} bytes) {script:02x?}",
+        script.len()
+    );
+    println!("Payload 4 gives 28 and passes. Payload 5 gives 35 and fails.");
+}
+
 // Worked examples in docs/hybrid.md. A new gate sequence needs no new opcode.
 #[test]
 fn hybrid_arithmetic_examples_contract() {

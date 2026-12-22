@@ -1,47 +1,76 @@
 # Kaspa verifier lab
 
-**Let the verifier author define the arithmetic inside the loop.** This Rust lab tests that proposal in a modified Kaspa interpreter. Kaspa Script handles the surrounding checks. A bounded program describes the calculation and a region connects its inputs and outputs. We call this **hybrid execution**. Once a network supports those rules, a new formula that fits them can ship as script bytes. The proof author can do that before anyone writes fast native code for it.
+**The proposal adds nine opcodes to Kaspa Script to execute the three archived hybrid Stwo scripts unchanged.** Two opcodes run programmable arithmetic. Five handle individual field operations. Two handle hashing.
 
-[Illustrated guide](docs/hybrid.md) · [Opcodes](docs/hybrid.md#which-opcodes-are-we-comparing) · [Jets](docs/hybrid.md#why-jets-matter) · [Performance](docs/hybrid.md#how-much-does-generality-cost) · [Size limits](docs/hybrid.md#does-the-transaction-fit)
+Take [one 46-byte script](#4-follow-one-transaction). The spender supplies 4. The script tells Kaspa to multiply it by 7 and check that the result is 28. The author wrote the multiplication rule. Kaspa knows how to run any program that uses the allowed operations and fits the limits.
 
-## Which opcodes does Kaspa have?
+That is the **hybrid** design. Kaspa Script controls verification. Small arithmetic programs inside the script handle repeated calculations. An author can change a supported formula by publishing a new script.
 
-| Scope | Instructions relevant to this comparison | What the script specifies |
-|---|---|---|
-| [Released Kaspa v2.3.0](https://github.com/kaspanet/rusty-kaspa/blob/v2.3.0/crypto/txscript/src/opcodes/mod.rs#L780-L807) | `OpZkPrecompile` (`0xa6`), deprecated for new scripts | A tag selects a built-in verifier for Groth16 or RISC Zero Succinct. |
-| [Ross's experimental fork](history/v1/Benchmark.md#experiment) | `OpFieldDot`, `OpFieldBitProduct`, `OpGather` | Call a named vector operation or indexed read. |
-| [Our V2 format, also used by V3](current/lab/host.patch) | `OpDefinePlans` (`0xeb`), `OpRegion` (`0xec`) | Supply the gates, then read buffers, run blocks and export results. |
+**The author encodes the script offline. Kaspa runs it in Rust.** A validator can check these scripts without the author's compiler, prover or zkVM.
 
-**Our proposal concerns the vector work inside a verifier.** We want authors to define formulas that run over many inputs without adding a new instruction per formula. Neither set of experimental instructions is [available in the release](https://github.com/kaspanet/rusty-kaspa/blob/v2.3.0/crypto/txscript/src/opcodes/mod.rs#L1508-L1526). The Stwo scripts on both sides use seven additional instructions from Ross's fork. Neither calls `OpZkPrecompile`. [See the actual dependencies](docs/hybrid.md#what-the-stwo-scripts-actually-use).
+We measured scripts for the Stwo proof system. [Kaspa v2.3.0](https://github.com/kaspanet/rusty-kaspa/blob/v2.3.0/crypto/txscript/src/opcodes/mod.rs#L1508-L1526) treats the nine byte values as unknown opcodes. Adoption requires a consensus upgrade. No deployment is approved.
 
-## Why a generic program can stay fast
+## 1. Which opcodes would we add?
 
-In Stwo 15, the compiler defines eight arithmetic blocks and calls them 1,306 times. Recognition checks a block when it is installed. Each matching call can then use the same Rust arithmetic routine as the forced native benchmark. The script keeps the full calculation, so the generic evaluator also handles unfamiliar formulas. This is the [jet idea](docs/hybrid.md#why-jets-matter).
+Each instruction has a one-byte code. The values below are experimental.
 
-![Stwo 15 with host fusion off. The hybrid takes 2.442 ms and the forced control takes 2.388 ms. Both can use the same Rust arithmetic.](docs/figures/dispatch.svg)
+**Programmable arithmetic**
 
-## How we check determinism
+1. `0xeb OpDefinePlans` installs a list of arithmetic programs called the dictionary. Kaspa checks each program’s modulus, input widths, state and sequence of add, subtract and multiply operations.
+2. `0xec OpRegion` reads values from the stack or transaction payload, selects and combines buffers, runs those programs over rows of data and puts the requested results back on the stack.
 
-![The test harness runs one script in reference and auto modes. Both return 28 at 41 ticks and reject at 40.](docs/figures/hybrid.svg)
+**Field arithmetic used by the surrounding script**
 
-The diagram shows two selected runs of one Rust test executable. The harness deliberately changes modes. With the same version, configuration, mode and script, the matcher makes the same decision on ARM64 and x86-64. Change one byte of the program and the first gate adds 4 and 7. The result becomes **11** and the compiled evaluator runs the generic plan. [Open the interactive example locally](docs/hybrid.html) or [inspect the Rust tests](current/lab/src/conformance.rs).
+3. `0xe0 OpFieldDefine` sets the field modulus and extension parameters.
+4. `0xdc OpFieldAdd` adds two field elements.
+5. `0xdd OpFieldSub` subtracts one field element from another.
+6. `0xde OpFieldMul` multiplies two field elements.
+7. `0xe2 OpFieldInv` computes the multiplicative inverse or fails if none exists.
 
-## What the experiment buys
+**Hashing used by the surrounding script**
 
-We prefer a reusable language when its cost is modest. The block describes the calculation without naming a proof system or vendor. Proof authors still need to express their verifier in that language and fit the transaction limits.
+8. `0xdb OpBlake2s` computes a BLAKE2s-256 digest.
+9. `0xdf OpHashChain` runs a sequence of hash steps, including walking a Merkle path using sibling hashes.
 
-- **Time.** On three full Stwo scripts the compiled generic path took 1.3–5.9% longer than forced native arithmetic in the same region machinery on [macOS ARM64](docs/hybrid.md#how-much-does-generality-cost). Recognition narrowed the gap to 0.3–2.2%. The [archived Linux x86-64 run](current/Benchmark-v3.md#3-isolate-the-execution-effects) was also within 2.3% with recognition. Host fusion was off. These are whole-script measurements. The short WHIR Tower replay took 20.8% longer with recognition than with forced native arithmetic on ARM64.
-- **Space.** The three Stwo scripts shrank by 2.6–3.1% against Ross's original scripts. The other 24 matched cases grew. All three hybrid Stwo signature scripts fit the host snapshot’s length limit. With payload and transaction overhead, only Stwo 15 fits its block size budget.
+Why nine? The [instruction audit](current/lab/src/conformance.rs#L909-L976) finds all nine in each of the three hybrid Stwo scripts. The two programmable opcodes are the core of the design. The existing scripts still call the seven field and hash instructions directly. A different encoding might need fewer.
 
-## Where V3 lives
+Dot products and selected products are programs inside the script. Indexed reads happen inside `OpRegion`. These scripts make no call to `OpZkPrecompile`.
 
-[V2](current/REFERENCE.md#decode-and-execute-v2) defines the script bytes. [V3](current/) runs those same bytes with [automatic recognition](current/lab/src/verifier/adapters/recognition.rs) and [host fusion](current/lab/src/verifier/adapters/fusion.rs). Fusion groups adjacent Script instructions. It also works on the original Ross scripts. It is an independent optimization.
+## 2. What tools does a verifier author need?
 
-**Consensus determinism is mandatory.** The [reference interpreter](current/lab/src/verifier/adapters/reference.rs) defines the required result. The optimized modes require an explicit benchmark build. The lab has no approval for consensus use.
+1. **An offline script builder.** The author describes the verifier's arithmetic and data layout. The builder encodes the programs, the regions and the surrounding Script checks. The lab has Rust building blocks in [compiler.rs](current/lab/src/compiler.rs) and [regions.rs](current/lab/src/regions.rs). We still need a reusable library that validates and encodes programs, estimates cost and integrates with Kaspa’s [ScriptBuilder](https://github.com/kaspanet/rusty-kaspa/blob/v2.3.0/crypto/txscript/src/script_builder.rs#L101-L117).
+2. **A proof producer and transaction builder.** The proof system produces its usual proof. The application encodes the proof and public inputs using the layout the script expects. In the lab a previous output commits to the redeem script's hash. The spending transaction supplies that script and a separate payload.
+3. **A local checker.** Run the entire script with known valid and invalid payloads in the [lab’s Kaspa script engine](current/lab/src/driver.rs#L57-L88) using [reference mode](current/lab/src/conformance.rs#L141-L192). Check charges and transaction size before submitting anything.
 
-[Reference rules](current/REFERENCE.md) · [Checks and gaps](current/CONFORMANCE.md) · [Consensus checklist](DETERMINISM.md) · [Archived V3 benchmark](current/Benchmark-v3.md)
+Authors can write the bytes directly. There is no required source language, Cairo compiler, EVM or vendor SDK. A new proof format needs its own verifier logic and encoding. The lab has no universal proof-to-Script compiler.
 
-[Repository structure](docs/architecture.md#rust-boundaries) · [Refactor behavior and performance](docs/refactor.md) · [Glossary](GLOSSARY.md) · [Execution rules and implementation choices](docs/adr/0001-verifier-execution.md)
+## 3. What code goes into Kaspa?
+
+1. **Register the nine instructions** in `crypto/txscript/src/opcodes/mod.rs`. Implement the seven field and hash operations and wire the two new handlers to [`define_plans` and `execute_region`](current/lab/src/verifier/adapters/kaspa.rs).
+2. **Add a bounded interpreter** to `kaspa-txscript`. Validate every program and buffer access. Keep the field and program list local to the script. Return the exact result bytes or the first error. [reference.rs](current/lab/src/verifier/adapters/reference.rs) defines the two hybrid instructions.
+3. **Charge for every operation.** Connect decoding, arithmetic, hashing, buffer work and memory limits to Kaspa's script budget. The [lab meter](current/lab/src/verifier/domain/meter.rs) covers only part of this work. Production prices remain open.
+4. **Activate the rules through consensus.** Keep old behavior before activation. Pass the active rules into the script engine during transaction validation. Verify the same bytes, failures and charges across supported builds and CPUs.
+5. **Keep speedups optional.** A jet runs equivalent native Rust code for an exact match. Fusion groups adjacent Script instructions. Both must preserve the script, price and result. Neither needs an opcode.
+
+[Implementation checklist with upstream files, lab code and missing work](docs/adoption.md)
+
+## 4. Follow one transaction
+
+The [executable Rust example](current/lab/src/conformance.rs#L774-L823) builds a 46-byte script. The payload must encode one unsigned four-byte little-endian integer `x` below 2,147,483,647. The script checks `7 × x = 28` modulo 2,147,483,647. This example only needs `OpDefinePlans` and `OpRegion` in addition to existing Script instructions. The test uses a simulated output. **Anyone can supply 4.** This example checks arithmetic only and has no signature or recipient check.
+
+![The author builds a script, the output commits to its hash, the spender supplies 4, and Kaspa checks that 4 times 7 equals 28.](docs/figures/adoption.svg)
+
+With a payload of 5 the script computes 35 and fails the final equality check. A payload of the wrong length fails before arithmetic. The [byte walkthrough](docs/adoption.md#3-check-one-spend-from-bytes-to-verdict) shows why the input must already be in range.
+
+The lab measures the arithmetic in **vector ticks**, separately from Kaspa’s script budget. This call [costs 41 ticks](current/REFERENCE.md#failure-and-charging-order) for 32 fixed ticks, 8 input bytes and one multiplication unit. With only 40 ticks available the call fails before multiplication.
+
+## What remains before deployment?
+
+**Consensus determinism is mandatory.** The lab has differential tests and partial proofs. A complete price schedule, implementation equivalence proofs, validation on independent machines and a network activation decision remain open. Only the smallest of the three Stwo transactions fits the [pinned host's size budget](docs/hybrid.md#does-the-transaction-fit).
+
+[Reference rules](current/REFERENCE.md) · [Conformance evidence](current/CONFORMANCE.md) · [Determinism checklist](DETERMINISM.md) · [Architecture](docs/architecture.md#rust-boundaries) · [Glossary](GLOSSARY.md)
+
+The [illustrated guide](docs/hybrid.md) explains the design, jets, arithmetic graphs, EIP-6690 and Cairo. The [measurements](docs/hybrid.md#how-much-does-generality-cost) cover the performance and size tradeoffs. [Download the interactive example](docs/hybrid.html) and open it locally to try changing the arithmetic or budget.
 
 ## Run the checks
 
@@ -54,7 +83,7 @@ bash scripts/benchmark.sh conformance
 python3 scripts/proofs.py
 ```
 
-Conformance checks the program identities, the pinned host tests and the same-byte comparisons, including fixed fingerprints. Smoke and full run those checks before measuring. For comparable performance data use one matched full run on native x86-64 Linux. Leave CPU pinning unset on macOS.
+Look for `payload_verifier_contract`. It prints the 46 script bytes and the results for payloads 4 and 5. Conformance also checks program identities, pinned host tests and fixed fingerprints. Smoke and full run those checks before measuring. For comparable performance data use one matched full run on native x86-64 Linux. Leave CPU pinning unset on macOS.
 
 ```bash
 bash scripts/benchmark.sh smoke
@@ -75,17 +104,12 @@ git archive 467138b | tar -x -C "$archive"
 
 On the development branch, `--results-only` checks the inputs and reconstructs the three saved tables and original report. It does not execute Rust. The archived commentary applies only to the original run.
 
-## Contents
+## Repository map
 
-| Path | Purpose |
-|---|---|
-| [current/README.md](current/README.md) | Code map, sources, licenses and manual reproduction |
-| [current/Verifier-results-v3.csv](current/Verifier-results-v3.csv) | Exact user-supplied results, identical to the archived summary |
-| current/reference | Raw samples, meter records, translated scripts, WHIR supplement and logs |
-| current/lab, current/magnetar, current/whir | Rust source, integration patches, harnesses, proof data and replay inputs |
-| [history/v1](history/v1/README.md), [history/v2](history/v2/README.md) | Both prior projects, original results and reports |
-| [research](research/Verifier-Instruction-Sets.md) | Original architecture study and workload calculator. The optional calculator fetches a pinned RISC Zero file unless given a local copy |
-| checks | Separate one-round Linux rerun, including its log and tables. Use the 101-round archive for performance conclusions |
-| [current/Telegram.txt](current/Telegram.txt) | Short public summary |
+- [current](current/README.md) contains the Rust code, host patch, scripts, proof inputs, source attribution and licenses.
+- [current/reference](current/reference/) holds immutable scripts, samples, meter records and logs. [The V3 report](current/Benchmark-v3.md), [original CSV](current/Verifier-results-v3.csv) and [short summary](current/Telegram.txt) describe the archived run.
+- [docs](docs/) contains the [refactor report](docs/refactor.md) and [execution rules](docs/adr/0001-verifier-execution.md).
+- [history/v1](history/v1/README.md) and [history/v2](history/v2/README.md) preserve earlier experiments. [research](research/Verifier-Instruction-Sets.md) contains the initial design study and workload calculator. The calculator can fetch a pinned RISC Zero file.
+- [checks](checks/) holds the one-round Linux rerun. Use the 101-round archive for performance conclusions.
 
 The three original project ZIPs have been expanded so local Codex can search and compare them directly. Historical references to those ZIP names refer to their corresponding directories here. The top-level checksum list covers the distributed files except the list itself.

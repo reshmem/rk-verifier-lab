@@ -8,6 +8,10 @@ The research question is how little consensus functionality a blockchain needs t
 - Ross is the optimized baseline. Transparent runs identical wire bytes with fused host dispatch. V2 is the generic hybrid. V3 adds automatic recognition and host fusion. Direct is a separate Stwo source frontend. Consult the scope column before comparing variants. RISC Zero keeps a native host. SP1 and leanVM cover sections. Open Magnetar is an independent implementation. WHIR script timings cover captured folds.
 - Treat deterministic consensus behavior as mandatory. Read current/REFERENCE.md and current/CONFORMANCE.md. Keep the reference path independent of plan compilation, recognition and fusion. Compare the same bytes and budgets. A difference blocks the candidate. Keep experimental execution behind lab-bench. Investigate any changed fingerprint before considering an update.
 
+## Explaining adoption
+
+Keep the README focused on one proposed implementation. Name every opcode needed by the target scripts, then describe the offline authoring tools, the code to add to Kaspa and a single transaction from source to verdict. Distinguish measured dependencies from a proven minimum. Link to the separate research guide for comparisons. Keep the [porting checklist](docs/adoption.md) and the executable README example in sync.
+
 ## Explaining the design
 
 - Start with [the hybrid guide](docs/hybrid.md). Explain how the host script works with bounded arithmetic programs even with all fast paths off. Describe the calculation the author supplies, the rules every node must enforce and the optimizations the implementation enables. Prefer a reusable language with modest measured overhead. State which operations and transaction limits constrain a new verifier. Include a case where the trade costs more.
