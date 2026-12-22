@@ -4,6 +4,8 @@ use crate::TxScriptError;
 
 mod binary;
 mod block;
+#[cfg(test)]
+mod boundaries;
 mod compiled;
 mod fusion;
 mod kaspa;
@@ -25,7 +27,9 @@ fn bad() -> TxScriptError {
 impl From<ChargeError> for TxScriptError {
     fn from(error: ChargeError) -> Self {
         match error {
-            ChargeError::InvalidOperand => Self::InvalidState("invalid fused operand".into()),
+            ChargeError::InvalidOperand | ChargeError::TotalOverflow => {
+                Self::InvalidState("invalid fused operand".into())
+            }
             ChargeError::VectorBudget => Self::InvalidState("vector budget".into()),
         }
     }

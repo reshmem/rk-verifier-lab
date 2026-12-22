@@ -7,6 +7,7 @@ const FIXED_TICKS: u64 = 32;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ChargeError {
     InvalidOperand,
+    TotalOverflow,
     VectorBudget,
 }
 
@@ -37,7 +38,7 @@ impl Meter {
         let total = self
             .used
             .checked_add(ticks)
-            .ok_or(ChargeError::InvalidOperand)?;
+            .ok_or(ChargeError::TotalOverflow)?;
         if total > self.limit {
             return Err(ChargeError::VectorBudget);
         }

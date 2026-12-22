@@ -76,6 +76,7 @@ impl Plan {
             *x = map[*x as usize];
         }
         b.gates = Vec::new();
+        b.compiled = true;
         Self {
             block: b,
             ops: ir,

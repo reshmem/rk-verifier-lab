@@ -44,6 +44,7 @@ pub fn decode(mut src: &[u8]) -> Result<Vec<Block>> {
         }
         v.push(Block {
             modulus: p,
+            compiled: false,
             flags,
             left_width: a,
             right_width: b,
@@ -59,7 +60,9 @@ pub fn decode(mut src: &[u8]) -> Result<Vec<Block>> {
 }
 impl Block {
     pub fn run(&self, a: &[u8], b: &[u8], n: usize, m: usize, bits: u64) -> Result<Vec<u8>> {
-        if !self.accepts(a.len(), b.len(), n, m, self.register_count()) {
+        // Plan publicly dereferences to Block. Running a plan through V1
+        // would lose the virtual visit count and read the wrong registers.
+        if self.compiled || !self.accepts(a.len(), b.len(), n, m, self.register_count()) {
             return Err(bad());
         }
         if m == 1 {
@@ -154,7 +157,7 @@ impl Block {
                 }
                 let mut next = [[0; W]; MAX_STATE_WORDS];
                 for (i, &id) in self.outputs.iter().enumerate() {
-                    next[i] = regs[id as usize]
+                    next[i] = regs[id as usize];
                 }
                 regs[3..x].copy_from_slice(&next[..self.state_width]);
             }

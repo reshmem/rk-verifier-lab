@@ -3,9 +3,18 @@ use super::{Machine, Result, bad};
 use crate::{
     MAX_SCRIPT_ELEMENT_SIZE as LIMIT,
     data_stack::{Stack, StackEntry, deserialize_i64},
-    verifier::Execution,
+    verifier::{Execution, domain::ChargeError},
 };
 use smallvec::SmallVec;
+
+// In V2 a debit that exceeds u64::MAX exceeds every possible budget.
+// Preserve the pinned host classification for opcodes outside V2.
+fn region_charge(error: ChargeError) -> crate::TxScriptError {
+    match error {
+        ChargeError::TotalOverflow => ChargeError::VectorBudget.into(),
+        other => other.into(),
+    }
+}
 
 // Region bytecode uses single-assignment buffer registers. 128..255 read
 // host stack entries by depth. Earlier computed values have ids 0..127.
@@ -171,7 +180,9 @@ impl Machine {
                     let x = get(&mut code)?;
                     let y = get(&mut code)?;
                     let w = nat(&mut code)?;
-                    work.meter.read(y.len() / if op == 5 { 1 } else { 2 }, w)?;
+                    work.meter
+                        .read(y.len() / if op == 5 { 1 } else { 2 }, w)
+                        .map_err(region_charge)?;
                     Value::Owned(match w {
                         4 => indexed::<4>(x, y, w, op == 5)?,
                         8 => indexed::<8>(x, y, w, op == 5)?,
@@ -199,7 +210,9 @@ impl Machine {
                     };
                     let plan = &self.plans[id];
                     plan.validate(a, b, n, m)?;
-                    work.meter.vector(a.len(), b.len(), n, m, mask)?;
+                    work.meter
+                        .vector(a.len(), b.len(), n, m, mask)
+                        .map_err(region_charge)?;
                     work.meter.guard(n * m * plan.virtuals)?;
                     let matched = self.native.get(id).and_then(|x| x.as_deref());
                     if matched.is_some() {

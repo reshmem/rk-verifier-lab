@@ -83,6 +83,7 @@ pub(crate) fn install(mut src: &[u8]) -> Result<Vec<Block>> {
         }
         blocks.push(Block {
             modulus: p,
+            compiled: false,
             flags,
             left_width: a,
             right_width: b,
@@ -97,7 +98,8 @@ pub(crate) fn install(mut src: &[u8]) -> Result<Vec<Block>> {
 }
 
 fn debit(work: &mut Meter, amount: u64) -> Result<()> {
-    if amount > work.limit - work.used {
+    // The benchmark caller can lower the budget between individual opcodes.
+    if work.used > work.limit || amount > work.limit - work.used {
         return Err(TxScriptError::InvalidState("vector budget".into()));
     }
     work.used += amount;

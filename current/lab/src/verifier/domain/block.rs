@@ -12,6 +12,8 @@ const MAX_VISITS: usize = 32_000_000;
 pub struct Block {
     pub(in crate::verifier) modulus: u32,
     pub(in crate::verifier) flags: u8,
+    // A compiled plan has physical output IDs and no executable V1 gates.
+    pub(in crate::verifier) compiled: bool,
     pub(in crate::verifier) left_width: usize,
     pub(in crate::verifier) right_width: usize,
     pub(in crate::verifier) state_width: usize,

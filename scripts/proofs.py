@@ -97,21 +97,22 @@ def widths():
                   (<= (* 4 rows state) 2147483647)
                   (<= (* pairs slots) 2147483647))""")
 
-    # Validated V2 shapes and the default lab meter. The independent
-    # interpreter subtracts used first. Work::debit uses checked_add.
-    prove("V2 vector debit at every lab budget", """
+    # Validated V2 shapes and every representable initial budget. The independent
+    # interpreter subtracts used first. Meter::debit uses checked_add.
+    prove("V2 vector debit at every u64 budget", """
 (declare-const pairs Int)
 (declare-const width Int)
 (declare-const inputs Int)
 (declare-const used Int)
 (declare-const limit Int)
 (define-fun cost () Int (+ 32 inputs (* pairs width width)))
-(define-fun direct () Bool (<= cost (- limit used)))
+(define-fun direct () Bool (and (<= used limit) (<= cost (- limit used))))
 (define-fun total () Int (+ used cost))
-(define-fun compiled () Bool (<= total limit))
-""", """(and (<= 0 used limit 68719476736) (<= 1 pairs 1000000)
+(define-fun compiled () Bool (and (<= total 18446744073709551615) (<= total limit)))
+""", """(and (<= 0 used 18446744073709551615) (<= 0 limit 18446744073709551615)
+             (<= 1 pairs 1000000)
              (<= 0 width 250000) (<= 0 inputs 2000000))""",
-          """(and (<= 0 total 18446744073709551615) (= direct compiled)
+          """(and (<= 0 cost 18446744073709551615) (= direct compiled)
                   (= (ite direct (+ used cost) used) (ite compiled total used)))""")
 
     prove("canonical gate sums and multiply-add fit their carriers", """
