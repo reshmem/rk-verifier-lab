@@ -1,0 +1,327 @@
+--- a/crypto/txscript/Cargo.toml
++++ b/crypto/txscript/Cargo.toml
+@@ -13,6 +13,7 @@
+ name = "kip-10"
+
+ [features]
++lab-bench = []
+ wasm32-core = ["dep:js-sys", "dep:kaspa-wasm-core"]
+ wasm32-sdk = ["wasm32-core", "kaspa-consensus-core/wasm32-sdk"]
+
+--- a/crypto/txscript/src/lib.rs
++++ b/crypto/txscript/src/lib.rs
+@@ -6,6 +6,10 @@
+ mod data_stack;
+ pub mod error;
+ mod field;
++mod verifier;
++pub use verifier::{block, fusion};
++#[allow(dead_code)]
++mod templates;
+
+ pub mod field_prices {
+     pub use crate::field::{
+@@ -160,7 +164,12 @@
+     cond_stack: Vec<OpCond>, // Following if stacks, and whether it is running
+
+     num_ops: i32,
++    #[cfg(feature = "lab-bench")]
++    pub region_trace: Option<Vec<Vec<Vec<u8>>>>,
++    execution: verifier::Execution,
+     field: Option<field::Field>,
++    blocks: Vec<block::Block>,
++    dictionary: verifier::Dictionary,
+     runtime_resource_meter: RuntimeResourceMeter,
+     opcode_execution_log_buffer: Option<&'a mut dyn Write>,
+ }
+@@ -475,7 +484,12 @@
+             ctx,
+             cond_stack: vec![],
+             num_ops: 0,
++            #[cfg(feature = "lab-bench")]
++            region_trace: None,
++            execution: Default::default(),
+             field: None,
++            blocks: vec![],
++            dictionary: Default::default(),
+             runtime_resource_meter,
+             opcode_execution_log_buffer: None,
+         }
+@@ -559,7 +573,12 @@
+             ctx,
+             cond_stack: Default::default(),
+             num_ops: 0,
++            #[cfg(feature = "lab-bench")]
++            region_trace: None,
++            execution: Default::default(),
+             field: None,
++            blocks: vec![],
++            dictionary: Default::default(),
+             runtime_resource_meter,
+             opcode_execution_log_buffer: None,
+         }
+@@ -589,7 +608,12 @@
+             ctx: EngineCtx::new(sig_cache).with_reused(reused_values),
+             cond_stack: Default::default(),
+             num_ops: 0,
++            #[cfg(feature = "lab-bench")]
++            region_trace: None,
++            execution: Default::default(),
+             field: None,
++            blocks: vec![],
++            dictionary: Default::default(),
+             runtime_resource_meter,
+             opcode_execution_log_buffer: None,
+         }
+@@ -650,28 +674,32 @@
+     }
+
+     fn execute_script(&mut self, script: &[u8], verify_only_push: bool) -> Result<(), TxScriptError> {
+-        let script_result = parse_script(script).try_for_each(|opcode| {
+-            let opcode = opcode?;
+-            if opcode.is_disabled() {
+-                return Err(TxScriptError::OpcodeDisabled(format!("{:?}", opcode)));
+-            }
+-
+-            if opcode.always_illegal() {
+-                return Err(TxScriptError::OpcodeReserved(format!("{:?}", opcode)));
+-            }
+-
+-            if verify_only_push && !opcode.is_push_opcode() {
+-                return Err(TxScriptError::SignatureScriptNotPushOnly);
+-            }
+-
+-            self.execute_opcode(opcode)?;
+-
+-            let combined_size = self.astack.len() + self.dstack.len();
+-            if combined_size > MAX_STACK_SIZE {
+-                return Err(TxScriptError::StackSizeExceeded(combined_size, MAX_STACK_SIZE));
+-            }
+-            Ok(())
+-        });
++        let script_result = if self.verifier_lab && self.execution.fuses() && !verify_only_push && self.opcode_execution_log_buffer.is_none() {
++            self.execute_fused(script)
++        } else {
++            parse_script(script).try_for_each(|opcode| {
++                let opcode = opcode?;
++                if opcode.is_disabled() {
++                    return Err(TxScriptError::OpcodeDisabled(format!("{:?}", opcode)));
++                }
++
++                if opcode.always_illegal() {
++                    return Err(TxScriptError::OpcodeReserved(format!("{:?}", opcode)));
++                }
++
++                if verify_only_push && !opcode.is_push_opcode() {
++                    return Err(TxScriptError::SignatureScriptNotPushOnly);
++                }
++
++                self.execute_opcode(opcode)?;
++
++                let combined_size = self.astack.len() + self.dstack.len();
++                if combined_size > MAX_STACK_SIZE {
++                    return Err(TxScriptError::StackSizeExceeded(combined_size, MAX_STACK_SIZE));
++                }
++                Ok(())
++            })
++        };
+
+         // Moving between scripts - we can't be inside an if
+         if script_result.is_ok() && !self.cond_stack.is_empty() {
+@@ -682,6 +710,8 @@
+         self.astack.clear();
+         self.num_ops = 0; // number of ops is per script.
+         self.field = None;
++        self.blocks.clear();
++        self.dictionary = Default::default();
+
+         script_result
+     }
+--- a/crypto/txscript/src/engine_context.rs
++++ b/crypto/txscript/src/engine_context.rs
+@@ -8,6 +8,7 @@
+ pub struct MissingReusedValues;
+
+ pub struct EngineContext<'a, Reused> {
++    pub(crate) verifier_lab: bool,
+     pub(crate) reused_values: &'a Reused,
+     pub(crate) sig_cache: &'a SigCache,
+     pub(crate) covenants_ctx: &'a CovenantsContext,
+@@ -15,6 +16,12 @@
+ }
+
+ impl<'a, Reused> EngineContext<'a, Reused> {
++    /// Explicit rules for the verifier lab. Never infer activation from the script.
++    pub fn with_verifier_lab(mut self) -> Self {
++        self.verifier_lab = true;
++        self
++    }
++
+     /// Attach a covenants context to an existing engine context.
+     #[inline]
+     pub fn with_covenants_ctx(mut self, covenants_ctx: &'a CovenantsContext) -> Self {
+@@ -42,13 +49,14 @@
+
+     /// Create a context without bound reused values, using an empty covenants context.
+     pub fn new(sig_cache: &'a SigCache) -> Self {
+-        Self { reused_values: &Self::MISSING, sig_cache, covenants_ctx: &EMPTY_COV_CONTEXT, seq_commit_accessor: None }
++        Self { verifier_lab: false, reused_values: &Self::MISSING, sig_cache, covenants_ctx: &EMPTY_COV_CONTEXT, seq_commit_accessor: None }
+     }
+
+     /// Upgrade the context by binding concrete sig-hash reused values (one-way).
+     #[inline]
+     pub fn with_reused<New: SigHashReusedValues>(self, reused_values: &'a New) -> EngineContext<'a, New> {
+         EngineContext {
++            verifier_lab: self.verifier_lab,
+             reused_values,
+             sig_cache: self.sig_cache,
+             covenants_ctx: self.covenants_ctx,
+--- a/crypto/txscript/src/opcodes/mod.rs
++++ b/crypto/txscript/src/opcodes/mod.rs
+@@ -1751,7 +1751,8 @@
+     opcode OpFieldDefine<0xe0, 1>(self, vm) {
+         let [p, levels] = vm.dstack.pop_raw()?;
+         vm.consume_script_units(ScriptUnits(Field::define_units(&p, levels.len())))?;
+-        vm.field = Some(Field::define(&p, &levels)?);
++        let field = Field::define(&p, &levels)?;
++        vm.install_field(field, &p, &levels);
+         Ok(())
+     }
+
+@@ -1760,6 +1761,9 @@
+         let [a, b] = vm.dstack.pop_raw()?;
+         let (n, m) = (vec_count(n)?, vec_count(m)?);
+         with_field(vm, |vm, field| {
++            if vm.verifier_lab {
++                vm.execution.meter.vector(a.len(), b.len(), n, m, false)?;
++            }
+             vm.consume_script_units(ScriptUnits(field.vec_units(VecOp::Dot, &[a.len(), b.len()], &[n, m])?))?;
+             let out = field.dot(&a, &b, n, m)?;
+             vm.dstack.push(out.into())
+@@ -1777,8 +1781,34 @@
+             vm.dstack.push(out.into())
+         })
+     }
+-    opcode OpUnknown228<0xe4, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
+-    opcode OpUnknown229<0xe5, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
++    opcode OpDefineBlocks<0xe4, 1>(self, vm) {
++        if !vm.verifier_lab {
++            return Err(TxScriptError::InvalidOpcode(format!("{self:?}")));
++        }
++        let [data] = vm.dstack.pop_raw()?;
++        vm.blocks = crate::block::decode(&data)?;
++        Ok(())
++    }
++    opcode OpEvalBlock<0xe5, 1>(self, vm) {
++        if !vm.verifier_lab {
++            return Err(TxScriptError::InvalidOpcode(format!("{self:?}")));
++        }
++        let [n, m, id]: [i64; 3] = vm.dstack.pop_items()?;
++        let (n, m) = (vec_count(n)?, vec_count(m)?);
++        let block = usize::try_from(id).ok().and_then(|i| vm.blocks.get(i))
++            .ok_or_else(|| TxScriptError::InvalidState("block id".into()))?;
++        let bits = if block.mask() {
++            let [q, lo]: [i64; 2] = vm.dstack.pop_items()?;
++            if q < 0 || !(0..63).contains(&lo) || lo as usize + n > 63 || q as u64 >> (lo as usize + n) != 0 {
++                return Err(TxScriptError::InvalidState("mask".into()));
++            }
++            (q as u64) >> lo
++        } else {
++            0
++        };
++        let [a, b] = vm.dstack.pop_raw()?;
++        vm.dstack.push(block.run(&a, &b, n, m, bits)?.into())
++    }
+     opcode OpFieldFold<0xe6, 1>(self, vm) {
+         let [pos]: [i64; 1] = vm.dstack.pop_items()?;
+         let [values, twiddles, alpha, expected] = vm.dstack.pop_raw()?;
+@@ -1806,6 +1836,9 @@
+         if count.saturating_mul(width) > MAX_SCRIPT_ELEMENT_SIZE {
+             return fail("gather result exceeds the element size limit".to_string());
+         }
++        if vm.verifier_lab {
++            vm.execution.meter.read(count, width)?;
++        }
+         vm.consume_script_units(ScriptUnits(GATHER_FIXED_UNITS.saturating_add((count as u64).saturating_mul(GATHER_PER_ELEMENT_UNITS))))?;
+         let n_src = src.len() / width;
+         let mut out = Vec::with_capacity(count * width);
+@@ -1838,14 +1871,32 @@
+         };
+         let q = u64::try_from(q).map_err(|_| TxScriptError::InvalidState(format!("bit product selector {q} is negative")))?;
+         with_field(vm, |vm, field| {
++            if vm.verifier_lab {
++                vm.execution.meter.vector(init.len(), bases.len(), n, m, true)?;
++            }
+             vm.consume_script_units(ScriptUnits(field.vec_units(VecOp::BitProduct, &[init.len(), bases.len()], &[n, m])?))?;
+             let out = field.bit_product(&init, &bases, q, lo, n, m)?;
+             vm.dstack.push(out.into())
+         })
+     }
+-    opcode OpUnknown235<0xeb, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
+-    opcode OpUnknown236<0xec, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
+-    opcode OpUnknown237<0xed, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
++    opcode OpDefinePlans<0xeb, 1>(self, vm) {
++        if !vm.verifier_lab {
++            return Err(TxScriptError::InvalidOpcode(format!("{self:?}")));
++        }
++        vm.define_plans()
++    }
++    opcode OpRegion<0xec, 1>(self, vm) {
++        if !vm.verifier_lab {
++            return Err(TxScriptError::InvalidOpcode(format!("{self:?}")));
++        }
++        vm.execute_region(false)
++    }
++    opcode OpRegionControl<0xed, 1>(self, vm) {
++        if !vm.verifier_lab {
++            return Err(TxScriptError::InvalidOpcode(format!("{self:?}")));
++        }
++        vm.execute_region(true)
++    }
+     opcode OpUnknown238<0xee, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
+     opcode OpUnknown239<0xef, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
+     opcode OpUnknown240<0xf0, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
+@@ -2000,11 +2051,11 @@
+     fn test_opcode_invalid() {
+         let tests: Vec<Box<dyn OpCodeImplementation<PopulatedTransaction, SigHashReusedValuesUnsync>>> = vec![
+             opcodes::OpUnknown202::empty().expect("Should accept empty"),
+-            opcodes::OpUnknown228::empty().expect("Should accept empty"),
+-            opcodes::OpUnknown229::empty().expect("Should accept empty"),
+-            opcodes::OpUnknown235::empty().expect("Should accept empty"),
+-            opcodes::OpUnknown236::empty().expect("Should accept empty"),
+-            opcodes::OpUnknown237::empty().expect("Should accept empty"),
++            opcodes::OpDefineBlocks::empty().expect("Should accept empty"),
++            opcodes::OpEvalBlock::empty().expect("Should accept empty"),
++            opcodes::OpDefinePlans::empty().expect("Should accept empty"),
++            opcodes::OpRegion::empty().expect("Should accept empty"),
++            opcodes::OpRegionControl::empty().expect("Should accept empty"),
+             opcodes::OpUnknown238::empty().expect("Should accept empty"),
+             opcodes::OpUnknown239::empty().expect("Should accept empty"),
+             opcodes::OpUnknown240::empty().expect("Should accept empty"),
+--- a/crypto/txscript/src/field.rs
++++ b/crypto/txscript/src/field.rs
+@@ -53,6 +53,10 @@
+ }
+
+ impl Field {
++    pub(crate) fn interpret(mut self) -> Self {
++        self.1 = None;
++        self
++    }
+     #[cfg(test)]
+     fn without_word_kernels(mut self) -> Self {
+         self.1 = None;
+--- a/crypto/txscript/src/field/word.rs
++++ b/crypto/txscript/src/field/word.rs
+@@ -78,10 +78,7 @@
+
+ impl Word {
+     pub(super) fn recognize(tower: &Tower<SmallP>) -> Option<Self> {
+-        // Measurement copy: KASPA_NO_WORD=1 disables the 31-bit speedup (generic path and its prices).
+-        if std::env::var("KASPA_NO_WORD").is_ok_and(|v| v == "1") {
+-            return None;
+-        }
++        // The field descriptor alone selects lab pricing.
+         let p = tower.base.p;
+         if !(p > 1 << 24 && p < 1 << 31) || tower.base.w != 4 {
+             return None;

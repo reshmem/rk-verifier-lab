@@ -55,20 +55,22 @@ KASPA_NO_WORD=1 cargo test --locked --release -p kaspa-txscript --lib --test hyb
 
 ## What changed when the checks disagreed
 
-1. **Fusion.** The script `00 54 b8` asks for the first four bytes of an empty payload. Ross returned `OutOfBoundsSubstring(0, 4, 0)`. Fusion returned `InvalidState("invalid fused operand")`. [Fusion](lab/src/fusion.rs) now stages charges and reads operands without removing them. On a failed attempt the original parser handles the operation.
-2. **Automatic recognition.** A zero selector still requires canonical residues. Supplying the modulus as a factor produced a different error in the host routine. [Recognized dispatch](lab/src/fast.rs) now lets the bytecode evaluator determine rejection after a native error, without a second charge.
+1. **Fusion.** The script `00 54 b8` asks for the first four bytes of an empty payload. Ross returned `OutOfBoundsSubstring(0, 4, 0)`. Fusion returned `InvalidState("invalid fused operand")`. [Fusion](lab/src/verifier/adapters/fusion.rs) now stages charges and reads operands without removing them. On a failed attempt the original parser handles the operation.
+2. **Automatic recognition.** A zero selector still requires canonical residues. Supplying the modulus as a factor produced a different error in the host routine. [Recognized dispatch](lab/src/verifier/adapters/region.rs) now lets the bytecode evaluator determine rejection after a native error, without a second charge.
 3. **Activation.** The unmodified host test expected a reserved opcode. The original integration had already tried to pop its operand. [The assembly script](lab/engine.py) now requires explicit activation and retains the host tests for all five reserved bytes. The benchmark feature enables experimental mode selection, region tracing and setting the initial guard counter for boundary checks.
 4. **Prices.** The measurement patch read a process environment variable that could change field prices. The generated engine now derives the schedule from the pinned descriptor rules. Disabling word dispatch leaves those prices intact.
 
-## Review scope
+## Review scope of the initial run
 
 ```text
 current/lab/
-├── engine.py, bench.sh          assemble the pinned host and run both builds
+├── engine.py, host.patch, bench.sh    assemble and test the pinned host
 └── src/
-    ├── block.rs, reference.rs   V1 and independent V2 execution
-    ├── fast.rs, fusion.rs       candidate dispatch and accounting
-    └── driver.rs, conformance.rs transaction setup and comparisons
+    ├── verifier/
+    │   ├── domain/                    block limits and resource charges
+    │   ├── application/               mode selection and plan compilation
+    │   └── adapters/                  scalar reference, Kaspa and candidates
+    └── driver.rs, conformance.rs      transaction setup and comparisons
 scripts/
 ├── identities.py, proofs.py    algebra and Z3 models
 └── benchmark.sh                isolated runs

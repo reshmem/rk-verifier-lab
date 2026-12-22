@@ -1,12 +1,14 @@
 # Kaspa verifier lab
 
-**Consensus determinism is mandatory.** The [reference interpreter](current/lab/src/reference.rs) defines the hybrid result. Optimizations are confined to an explicit benchmark build. No consensus release is approved.
+**Consensus determinism is mandatory.** The [reference interpreter](current/lab/src/verifier/adapters/reference.rs) defines the hybrid result. Optimizations are confined to an explicit benchmark build. No consensus release is approved.
 
 [Reference rules and worked example](current/REFERENCE.md) · [Checks and gaps](current/CONFORMANCE.md) · [Consensus checklist](DETERMINISM.md)
 
+[Verifier architecture](docs/architecture.md) · [Glossary](GLOSSARY.md) · [Execution rules and implementation choices](docs/adr/0001-verifier-execution.md)
+
 ## Where V3 lives
 
-[Version 3](current/) runs the V2 bytes. [Fusion](current/lab/src/fusion.rs) executes groups of original script instructions together. [Automatic recognition](current/lab/src/fast.rs) compares a complete program descriptor before trying a native routine. [The V3 benchmark](current/Benchmark-v3.md) describes the archived implementation. The new checks make no speed claim.
+[Version 3](current/) runs the V2 bytes. [Fusion](current/lab/src/verifier/adapters/fusion.rs) executes groups of original script instructions together. [Automatic recognition](current/lab/src/verifier/adapters/recognition.rs) compares a complete program descriptor before trying a native routine. [The V3 benchmark](current/Benchmark-v3.md) describes the archived implementation. The new checks make no speed claim.
 
 ## Run the checks
 

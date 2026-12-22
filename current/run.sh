@@ -4,6 +4,8 @@ cd "$(dirname "$0")"
 export RUSTUP_TOOLCHAIN=${RUSTUP_TOOLCHAIN:-1.95.0}
 export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-7}
 unset KASPA_NO_WORD STWO_DEBUG FIELD_PROFILE
+# Apply the vendor patches inside rk even when invoked from a Git checkout.
+export GIT_CEILING_DIRECTORIES="$PWD"
 (cd vendor && sha256sum -c SHA256SUMS)
 if [[ ! -f .ready ]]; then
  mkdir rk pqhf

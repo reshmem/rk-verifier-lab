@@ -1,29 +1,13 @@
-//! Experimental bounded arithmetic block interpreter. No consensus gas schedule.
-use crate::TxScriptError;
-fn bad() -> TxScriptError {
-    TxScriptError::InvalidState("invalid arithmetic block".into())
-}
-type Result<T> = std::result::Result<T, TxScriptError>;
-
-#[derive(Debug)]
-pub struct Block {
-    p: u32,
-    flags: u8,
-    a: usize,
-    b: usize,
-    d: usize,
-    constants: Vec<u32>,
-    gates: Vec<[u8; 3]>,
-    outputs: Vec<u8>,
-    start: usize,
-}
+//! V1 wire decoder and execution, also used to build experimental plans.
+use super::{Result, bad};
+use crate::verifier::domain::{Block, MAX_BLOCKS, MAX_REGISTERS, MAX_STATE_WORDS};
 fn word(a: &[u8]) -> u32 {
     u32::from_le_bytes(a.try_into().unwrap())
 }
 pub fn decode(mut src: &[u8]) -> Result<Vec<Block>> {
     let mut v = Vec::new();
     while !src.is_empty() {
-        if src.len() < 10 || v.len() >= 256 {
+        if src.len() < 10 || v.len() >= MAX_BLOCKS {
             return Err(bad());
         }
         let p = word(&src[..4]);
@@ -36,9 +20,9 @@ pub fn decode(mut src: &[u8]) -> Result<Vec<Block>> {
             || a == 0
             || b == 0
             || d == 0
-            || d > 16
+            || d > MAX_STATE_WORDS
             || (flags & 1 != 0 && a > d)
-            || start + k > 256
+            || start + k > MAX_REGISTERS
             || size > src.len()
         {
             return Err(bad());
@@ -59,42 +43,23 @@ pub fn decode(mut src: &[u8]) -> Result<Vec<Block>> {
             return Err(bad());
         }
         v.push(Block {
-            p,
+            modulus: p,
             flags,
-            a,
-            b,
-            d,
+            left_width: a,
+            right_width: b,
+            state_width: d,
             constants,
             gates,
             outputs,
-            start,
+            first_gate: start,
         });
         src = &src[size..];
     }
     Ok(v)
 }
 impl Block {
-    pub fn mask(&self) -> bool {
-        self.flags & 4 != 0
-    }
     pub fn run(&self, a: &[u8], b: &[u8], n: usize, m: usize, bits: u64) -> Result<Vec<u8>> {
-        if (self.mask() && n > 63)
-            || n == 0
-            || m == 0
-            || n > 1000000
-            || m > 1000000
-            || n > 1_000_000 / m
-            || 4 * m * self.d > 1000000
-            || n * m * (self.start + self.gates.len()) > 32000000
-        {
-            return Err(bad());
-        }
-        let init = self.flags & 1 != 0;
-        let share = self.flags & 2 != 0;
-        let shared_a = self.flags & 8 != 0;
-        if a.len() != 4 * self.a * (if shared_a { 1 } else { m }) * (if init { 1 } else { n })
-            || b.len() != 4 * self.b * n * (if share { 1 } else { m })
-        {
+        if !self.accepts(a.len(), b.len(), n, m, self.register_count()) {
             return Err(bad());
         }
         if m == 1 {
@@ -113,7 +78,7 @@ impl Block {
         m: usize,
         bits: u64,
     ) -> Result<Vec<u8>> {
-        match self.p {
+        match self.modulus {
             2147483647 => self.kernel::<2147483647, W>(a, b, n, m, bits),
             2013265921 => self.kernel::<2013265921, W>(a, b, n, m, bits),
             _ => self.kernel::<0, W>(a, b, n, m, bits),
@@ -127,34 +92,52 @@ impl Block {
         m: usize,
         bits: u64,
     ) -> Result<Vec<u8>> {
-        let p = if P == 0 { self.p } else { P };
-        let init = self.flags & 1 != 0;
-        let share = self.flags & 2 != 0;
-        let shared_a = self.flags & 8 != 0;
-        let mut out = vec![0u8; m * self.d * 4];
-        let mut regs = vec![[0u32; W]; self.start + self.gates.len()];
+        let p = if P == 0 { self.modulus } else { P };
+        let init = self.initializes_state();
+        let share = self.shares_right();
+        let shared_a = self.shares_left();
+        let mut out = vec![0u8; m * self.state_width * 4];
+        let mut regs = vec![[0u32; W]; self.first_gate + self.gates.len()];
         regs[1] = [1; W];
-        let x = 3 + self.d;
-        let y = x + self.a;
+        let x = 3 + self.state_width;
+        let y = x + self.left_width;
         for (i, &c) in self.constants.iter().enumerate() {
-            regs[y + self.b + i] = [c; W]
+            regs[y + self.right_width + i] = [c; W]
         }
         for row in (0..m).step_by(W) {
             let lanes = W.min(m - row);
             regs[3..x].fill([0; W]);
             if init {
-                load(&mut regs[3..3 + self.a], a, row, lanes, 1, 0, shared_a, p)?;
+                load(
+                    &mut regs[3..3 + self.left_width],
+                    a,
+                    row,
+                    lanes,
+                    1,
+                    0,
+                    shared_a,
+                    p,
+                )?;
             }
             for col in 0..n {
                 regs[2] = [((bits >> (col & 63)) & 1) as u32; W];
                 if !init {
                     load(&mut regs[x..y], a, row, lanes, n, col, shared_a, p)?;
                 }
-                load(&mut regs[y..y + self.b], b, row, lanes, n, col, share, p)?;
+                load(
+                    &mut regs[y..y + self.right_width],
+                    b,
+                    row,
+                    lanes,
+                    n,
+                    col,
+                    share,
+                    p,
+                )?;
                 for (index, &[op, l, r]) in self.gates.iter().enumerate() {
                     let left: [u32; W] = regs[l as usize];
                     let right = regs[r as usize];
-                    let dst = &mut regs[self.start + index];
+                    let dst = &mut regs[self.first_gate + index];
                     *dst = match op {
                         0 => std::array::from_fn(|j| {
                             let s = left[j] + right[j];
@@ -169,15 +152,15 @@ impl Block {
                         }),
                     };
                 }
-                let mut next = [[0; W]; 16];
+                let mut next = [[0; W]; MAX_STATE_WORDS];
                 for (i, &id) in self.outputs.iter().enumerate() {
                     next[i] = regs[id as usize]
                 }
-                regs[3..x].copy_from_slice(&next[..self.d]);
+                regs[3..x].copy_from_slice(&next[..self.state_width]);
             }
             for j in 0..lanes {
-                for k in 0..self.d {
-                    let z = ((row + j) * self.d + k) * 4;
+                for k in 0..self.state_width {
+                    let z = ((row + j) * self.state_width + k) * 4;
                     out[z..z + 4].copy_from_slice(&regs[3 + k][j].to_le_bytes());
                 }
             }
@@ -185,7 +168,7 @@ impl Block {
         Ok(out)
     }
 }
-fn load<const W: usize>(
+pub(super) fn load<const W: usize>(
     r: &mut [[u32; W]],
     data: &[u8],
     row: usize,
@@ -211,9 +194,3 @@ fn load<const W: usize>(
     }
     Ok(())
 }
-
-#[path = "fast.rs"]
-pub mod fast;
-
-#[path = "reference.rs"]
-pub(crate) mod reference;

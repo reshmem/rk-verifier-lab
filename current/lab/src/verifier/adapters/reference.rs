@@ -1,11 +1,11 @@
 //! Executable specification of the lab's 0xeb and 0xec bytecode.
 //! Read the wire independently. No Plans, templates, word kernels, lane
 //! dispatch, register reuse, borrowed buffers, or optimized indexed reads.
-use super::{Block, Result, bad};
+use super::{Result, bad};
+use crate::verifier::domain::{Block, Meter};
 use crate::{
     MAX_SCRIPT_ELEMENT_SIZE as LIMIT, TxScriptError,
     data_stack::{Stack, StackEntry, deserialize_i64},
-    fusion::Work,
 };
 
 fn bytes<'a>(src: &mut &'a [u8], len: usize) -> Result<&'a [u8]> {
@@ -82,21 +82,21 @@ pub(crate) fn install(mut src: &[u8]) -> Result<Vec<Block>> {
             return Err(bad());
         }
         blocks.push(Block {
-            p,
+            modulus: p,
             flags,
-            a,
-            b,
-            d,
+            left_width: a,
+            right_width: b,
+            state_width: d,
             constants,
             gates,
             outputs,
-            start,
+            first_gate: start,
         });
     }
     Ok(blocks)
 }
 
-fn debit(work: &mut Work, amount: u64) -> Result<()> {
+fn debit(work: &mut Meter, amount: u64) -> Result<()> {
     if amount > work.limit - work.used {
         return Err(TxScriptError::InvalidState("vector budget".into()));
     }
@@ -111,25 +111,25 @@ fn evaluate(
     n: usize,
     m: usize,
     bits: u64,
-    work: &mut Work,
+    work: &mut Meter,
 ) -> Result<Vec<u8>> {
     let init = block.flags & 1 != 0;
     let share_b = block.flags & 2 != 0;
     let mask = block.flags & 4 != 0;
     let share_a = block.flags & 8 != 0;
-    let slots = block.start + block.gates.len();
+    let slots = block.first_gate + block.gates.len();
     if n == 0
         || m == 0
         || m > 1_000_000 / n
-        || m > LIMIT / (4 * block.d)
+        || m > LIMIT / (4 * block.state_width)
         || n * m > 32_000_000 / slots
     {
         return Err(bad());
     }
     // After the pair bound both input sizes fit even a 32-bit index.
     let cols_a = if init { 1 } else { n };
-    if left.len() != 4 * block.a * cols_a * if share_a { 1 } else { m }
-        || right.len() != 4 * block.b * n * if share_b { 1 } else { m }
+    if left.len() != 4 * block.left_width * cols_a * if share_a { 1 } else { m }
+        || right.len() != 4 * block.right_width * n * if share_b { 1 } else { m }
     {
         return Err(bad());
     }
@@ -145,7 +145,7 @@ fn evaluate(
     work.calls += 1;
     work.guard(n * m * slots)?;
 
-    let p = u64::from(block.p);
+    let p = u64::from(block.modulus);
     let load = |mut input: &[u8], dst: &mut [u64]| -> Result<()> {
         for x in dst {
             *x = u64::from(word(&mut input)?);
@@ -155,36 +155,43 @@ fn evaluate(
         }
         Ok(())
     };
-    let x = 3 + block.d;
-    let y = x + block.a;
-    let mut out = Vec::with_capacity(4 * m * block.d);
+    let x = 3 + block.state_width;
+    let y = x + block.left_width;
+    let mut out = Vec::with_capacity(4 * m * block.state_width);
     for row in 0..m {
         let mut regs = [0u64; 256];
         regs[1] = 1;
         for (i, &c) in block.constants.iter().enumerate() {
-            regs[y + block.b + i] = u64::from(c);
+            regs[y + block.right_width + i] = u64::from(c);
         }
         let a = &left[if share_a {
             0
         } else {
-            row * cols_a * block.a * 4
+            row * cols_a * block.left_width * 4
         }..];
-        let b = &right[if share_b { 0 } else { row * n * block.b * 4 }..];
+        let b = &right[if share_b {
+            0
+        } else {
+            row * n * block.right_width * 4
+        }..];
         if init {
-            load(a, &mut regs[3..3 + block.a])?;
+            load(a, &mut regs[3..3 + block.left_width])?;
         }
         for col in 0..n {
             if !init {
-                load(&a[col * block.a * 4..], &mut regs[x..y])?;
+                load(&a[col * block.left_width * 4..], &mut regs[x..y])?;
             }
-            load(&b[col * block.b * 4..], &mut regs[y..y + block.b])?;
+            load(
+                &b[col * block.right_width * 4..],
+                &mut regs[y..y + block.right_width],
+            )?;
             regs[2] = if mask { (bits >> col) & 1 } else { 0 };
             if mask && regs[2] == 0 {
                 continue;
             }
             for (i, &[op, l, r]) in block.gates.iter().enumerate() {
                 let (a, b) = (regs[l as usize], regs[r as usize]);
-                regs[block.start + i] = match op {
+                regs[block.first_gate + i] = match op {
                     0 => (a + b) % p,
                     1 => (a + p - b) % p,
                     2 => (a * b) % p,
@@ -195,7 +202,7 @@ fn evaluate(
             for (i, &id) in block.outputs.iter().enumerate() {
                 next[i] = regs[id as usize];
             }
-            regs[3..x].copy_from_slice(&next[..block.d]);
+            regs[3..x].copy_from_slice(&next[..block.state_width]);
         }
         for &v in &regs[3..x] {
             out.extend((v as u32).to_le_bytes());
@@ -209,7 +216,7 @@ fn gather(
     indices: &[u8],
     width: usize,
     stride: usize,
-    work: &mut Work,
+    work: &mut Meter,
 ) -> Result<Vec<u8>> {
     let count = indices.len() / stride;
     if width == 0 || count == 0 || count > LIMIT / width {
@@ -264,7 +271,7 @@ pub(crate) fn region(
     mut code: &[u8],
     stack: &mut Stack,
     payload: &[u8],
-    work: &mut Work,
+    work: &mut Meter,
 ) -> Result<()> {
     work.guard(code.len())?;
     let pop = usize::from(byte(&mut code)?);

@@ -4,6 +4,95 @@ use super::*;
 use kaspa_txscript_errors::TxScriptError;
 use sha2::{Digest, Sha256};
 
+mod public_contract {
+    use super::*;
+
+    #[test]
+    fn test_usage_example() {
+        use kaspa_txscript::block::{decode, fast::Machine};
+        // Setup. The lab compiler emits a one-column dot product.
+        let dictionary = compiler::program(2147483647, true, 1, 1, false, true);
+        let left = 4u32.to_le_bytes();
+        let right = 7u32.to_le_bytes();
+
+        // Caller. Both public entry points must interpret the same program.
+        let blocks = decode(&dictionary).unwrap();
+        let mut machine = Machine::new(&dictionary).unwrap();
+        let expected = blocks[0].run(&left, &right, 1, 1, 0).unwrap();
+        assert_eq!(expected, 28u32.to_le_bytes());
+        assert_eq!(
+            machine.run(0, &left, &right, 1, 1, 0).unwrap().as_slice(),
+            expected
+        );
+        let invalid = TxScriptError::InvalidState("invalid arithmetic block".into());
+        assert_eq!(machine.run(1, &left, &right, 1, 1, 0).unwrap_err(), invalid);
+        assert_eq!(machine.run(0, &left, &right, 0, 1, 0).unwrap_err(), invalid);
+        assert!(Machine::new(&[]).is_err());
+        assert!(decode(&[]).unwrap().is_empty()); // V1 permits an empty dictionary.
+    }
+}
+
+#[test]
+fn mode_contract() {
+    let (t, entry) = tx(&[OpTrue], &[]);
+    let e = &entry;
+    setup!(vm, t, e);
+    for (name, reference, fuse, auto) in [
+        ("v3", false, true, true),
+        ("direct", false, true, true),
+        ("binary_native", false, true, true),
+        ("auto", false, false, true),
+        ("v2_fused", false, true, false),
+        ("transparent", false, true, false),
+        ("v2", false, false, false),
+        ("ross", false, false, false),
+        ("ross_region", false, false, false),
+        ("reference", true, false, false),
+        ("v3", false, true, true),
+        ("unknown", true, false, false),
+    ] {
+        vm.bench_mode(name, 41);
+        let w = vm.bench_work();
+        assert_eq!(
+            (w.reference, w.fuse, w.auto, w.limit),
+            (reference, fuse, auto, 41),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn replace_dictionary_contract() {
+    let product = compiler::program(2147483647, true, 1, 1, false, true);
+    let mut sum = product.clone();
+    assert_eq!(sum[10], 2);
+    sum[10] = 0;
+    let args = [&4u32.to_le_bytes()[..], &7u32.to_le_bytes()[..]];
+    let code = [2, 1, 16, 129, 128, 1, 1, 0];
+    let mut script = hybrid(&product, &args, &code);
+    script.push(OpDrop);
+    script.extend(hybrid(&sum, &args, &code));
+    let ok = boundaries(&script, &[], HYBRID);
+    assert_eq!(
+        ok.regions,
+        [vec![28u32.to_le_bytes()], vec![11u32.to_le_bytes()]]
+    );
+    assert_eq!((ok.calls, ok.ticks, ok.physical), (2, 82, 66));
+
+    // A failed second installation must keep the earlier charges.
+    script = hybrid(&product, &args, &code);
+    push(&mut script, &sum[..1]);
+    script.push(OpDefinePlans);
+    let bad = compare(&script, &[], HYBRID, u64::MAX, 41);
+    assert_eq!(
+        bad.verdict,
+        Err(TxScriptError::InvalidState(
+            "invalid arithmetic block".into()
+        ))
+    );
+    assert_eq!((bad.calls, bad.ticks, bad.physical), (1, 41, 34));
+}
+
 #[derive(Debug, PartialEq, Eq)]
 struct Observation {
     verdict: Result<(), TxScriptError>,
@@ -633,4 +722,51 @@ fn check_rows(
     assert_eq!(err.ticks, ok.ticks);
     frame(digest, &invalid);
     record(digest, &err);
+}
+
+// The benchmark API can switch paths between individual execute_opcode calls.
+// Scripts themselves cannot. Preserve each interpreter's installed dictionary.
+#[test]
+fn mode_switch_contract() {
+    let product = compiler::program(2147483647, true, 1, 1, false, true);
+    let mut sum = product.clone();
+    sum[10] = 0;
+    let (t, entry) = tx(&[OpTrue], &[]);
+    let e = &entry;
+    for control in [false, true] {
+        setup!(vm, t, e);
+        let modes = if control {
+            ["v2", "reference"]
+        } else {
+            ["reference", "v2"]
+        };
+        for (mode, dictionary) in modes.into_iter().zip([&product, &sum]) {
+            vm.bench_mode(mode, 41);
+            let mut bytes = vec![];
+            push(&mut bytes, dictionary);
+            bytes.push(OpDefinePlans);
+            for op in parse_script::<_, SigHashReusedValuesUnsync>(&bytes) {
+                vm.execute_opcode(op.unwrap()).unwrap();
+            }
+        }
+        let mut bytes = vec![];
+        push(&mut bytes, &4u32.to_le_bytes());
+        push(&mut bytes, &7u32.to_le_bytes());
+        push(&mut bytes, &[2, 1, 16, 129, 128, 1, 1, 0]);
+        if control {
+            vm.bench_mode("ross_region", 41);
+        }
+        bytes.push(if control { OpRegionControl } else { OpRegion });
+        let result = parse_script::<_, SigHashReusedValuesUnsync>(&bytes)
+            .try_for_each(|op| vm.execute_opcode(op.unwrap()));
+        if control {
+            assert_eq!(result, Err(TxScriptError::InvalidState("no field".into())));
+        } else {
+            assert_eq!(result, Ok(()));
+            assert_eq!(
+                vm.stacks().dstack.last().unwrap().as_slice(),
+                28u32.to_le_bytes()
+            );
+        }
+    }
 }

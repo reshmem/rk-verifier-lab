@@ -33,8 +33,8 @@ The pinned Kaspa context leaves the five lab opcodes reserved. The harness calls
 | Bytes | Reference | Experimental comparison |
 |---|---|---|
 | Original script | Pinned host, one opcode at a time. Ross is the unfused baseline. | Transparent fusion and binary kernels |
-| V1, `e4/e5` | [Original block evaluator](lab/src/block.rs) with explicit selector input | Historical translation checks |
-| V2, `eb/ec` | [Independent decoder and scalar interpreter](lab/src/reference.rs) | Compiled V2, V2 with fusion, recognition only, V3, direct frontend output |
+| V1, `e4/e5` | [Original block evaluator](lab/src/verifier/adapters/block.rs) with explicit selector input | Historical translation checks |
+| V2, `eb/ec` | [Independent decoder and scalar interpreter](lab/src/verifier/adapters/reference.rs) | Compiled V2, V2 with fusion, recognition only, V3, direct frontend output |
 | `ed` | Disabled with `InvalidState("benchmark control disabled")` | Only the matched-host experiment `ross_region` enables it |
 
 V3 runs V2 bytes with fusion and automatic recognition. With lab rules active, the default VM builds no V2 plans. It turns off the pinned host's specialized field dispatch while retaining the descriptor's assigned price. The build integration removes the upstream measurement override `KASPA_NO_WORD`. The price table includes the pinned word eligibility rules. Changing those rules requires a separate review of prices.

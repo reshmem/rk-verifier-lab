@@ -2,7 +2,7 @@
 
 Read Benchmark-v3.md for the measurements and Telegram.txt for the short version. The full results and raw observations are under reference. This Rust prototype uses a modified Kaspa transaction interpreter, a separate binary DAG adapter for Open Magnetar, and Plonky3 WHIR. These are research programs. Never run this interpreter as a consensus node.
 
-For development start at [the reference semantics](REFERENCE.md) and [conformance results](CONFORMANCE.md). The [root instructions](../README.md) build a clean, disposable workspace. The code map below describes the archived experiments. The independent interpreter now lives in `lab/src/reference.rs`, with tests in `lab/src/conformance.rs`.
+For development start at [the reference semantics](REFERENCE.md) and [conformance results](CONFORMANCE.md). The [root instructions](../README.md) build a clean, disposable workspace. The code map below describes the archived experiments. The independent interpreter now lives in `lab/src/verifier/adapters/reference.rs`, with tests in `lab/src/conformance.rs`.
 
 ## Reproduce on x86-64 Linux
 
@@ -19,8 +19,8 @@ Fresh samples and summary.csv, paired.csv and meters.csv go in lab/results. Addi
 
 ## Code map
 
-- lab/src/fusion.rs implements literal superinstructions for unchanged scripts, the vector budget and binary kernels. lab/engine.py installs these hooks in the pinned engine. The existing interpreter runs unmatched instructions. Fusion happens during execution and has no external precompile or per-proof cache.
-- lab/src/fast.rs compiles a validated dictionary to physical registers, recognizes canonical vector programs, runs the fallback and executes regions. lab/src/compiler.rs generates both the reference gate programs and the templates for recognition. lab/src/block.rs holds the original reference evaluator. DESIGN-v2.md covers the wire encoding.
+- [Verifier architecture](../docs/architecture.md) maps the code under `lab/src/verifier`. Domain rules bound arithmetic blocks and meter work. Application code selects a strategy and compiles plans. Rust adapters integrate the host, scalar reference and candidate implementations.
+- [The installer](lab/engine.py) checks and applies the [host patch](lab/host.patch) before copying the Rust modules into the pinned interpreter. Use a fresh workspace when the host patch changes. The public Rust paths remain `kaspa_txscript::block`, `block::fast` and `fusion::Work`.
 - lab/src/regions.rs lowers straight-line buffer operations, optionally using typed source events. lab/sources.py and lab/sources.sh regenerate the typed Stwo inputs and SP1 exports. lab/lean.py exports the leanVM equality check, fold weights and row fold from the supplied rate-four verifier values. The checked-in .ir records contain a u32 little-endian host-fragment length, the host bytes, then left width, right width and mask flag as bytes. A final host fragment terminates the stream.
 - lab/src/driver.rs and receipt.rs perform comparisons and negative tests. lab/src/memory.rs implements the allocator used only in separate memory binaries. lab/summary.py validates and joins the raw observations. whir/merge.py folds in the supplemental native proof and query rows. The run log is sanitized to remove build directory names.
 - magnetar/adapter.rs and bench.rs instrument the upstream verifier. The scripts under magnetar apply the changes in a freshly unpacked copy. lab/binary.py regenerates a Ross program that replays all captured interpolation claims. The stand-alone replay includes outputs as checked witness values. The live callback instead computes verifier outputs at runtime.
